@@ -152,7 +152,7 @@ const CONFIG_GROUPS = [
   {
     category: "security",
     title: "Whitelist Alamat IP",
-    description: "Batasi akses entrar hanya ke alamat IP atau subnet CIDR tepercaya.",
+    description: "Restrinja o acesso de entrada apenas a endereços IP ou sub-redes CIDR confiáveis.",
     fields: [
       {
         key: "ip_whitelist_enabled",
@@ -165,7 +165,7 @@ const CONFIG_GROUPS = [
         label: "Lista de Endereços IP / CIDR Permitidos",
         type: "textarea",
         showIf: (cfg) => !!cfg.ip_whitelist_enabled,
-        note: "Satu IP atau CIDR per baris (mendukung IPv4 dan IPv6). Contoh: 127.0.0.1 atau 192.168.1.0/24",
+        note: "Um IP ou CIDR por linha (suporta IPv4 e IPv6). Exemplo: 127.0.0.1 ou 192.168.1.0/24",
         placeholder: "127.0.0.1\n192.168.1.0/24\n::1",
       },
     ],
@@ -263,7 +263,7 @@ const CONFIG_GROUPS = [
   {
     category: "modelos",
     title: "Pemetaan Nama Modeloo (Modeloo Rewrite)",
-    description: "Aliaskan atau editar nama modelo klien ke modelo upstream yang tersedia secara transparan.",
+    description: "Alias ou edite o nome do modelo do cliente para o modelo upstream disponível de forma transparente.",
     fields: [
       {
         key: "modelo_rewrite_enabled",
@@ -283,7 +283,7 @@ const CONFIG_GROUPS = [
   {
     category: "modelos",
     title: "Perilaku Respons & Anti-Pemotongan",
-    description: "Configurações pemrosesan token penalaran dan perpanjangan respons teks panjang.",
+    description: "Configurações de processamento de token de raciocínio e extensão de resposta de texto longo.",
     fields: [
       {
         key: "return_thoughts_to_frontend",
@@ -308,13 +308,13 @@ const CONFIG_GROUPS = [
         key: "retry_429_enabled",
         label: "Ativar Retry Automático em HTTP 429",
         type: "bool",
-        note: "Otomatis mengulangi permintaan jika terkena pembatasan laju",
+        note: "Repete automaticamente a requisição ao atingir limite de taxa",
       },
       {
         key: "retry_429_max_retries",
         label: "Maksimal Percobaan Pengulangan",
         type: "number",
-        note: "Jumlah pengulangan maksimal sebelum mengembalikan erro ke klien (1 - 10)",
+        note: "Número máximo de repetições antes de retornar erro ao cliente (1 - 10)",
       },
       {
         key: "retry_429_interval",
@@ -346,26 +346,26 @@ const CONFIG_GROUPS = [
   {
     category: "logs",
     title: "Pencatatan Riwayat & Debugging",
-    description: "Pantau uso token, waktu respons, dan payload permintaan untuk audit.",
+    description: "Monitore uso de token, tempo de resposta e payload da requisição para auditoria.",
     fields: [
       {
         key: "usage_log_enabled",
         label: "Aktifkan Pencatatan Riwayat Permintaan (Usage Logs)",
         type: "bool",
-        note: "Mencatat timestamp, nama modelo, jumlah token, dan durasi ke database SQLite",
+        note: "Registra timestamp, nome do modelo, quantidade de tokens e duração no banco SQLite",
       },
       {
         key: "request_log_enabled",
-        label: "Rekam Rinci Body Permintaan saat Terjadi Erro",
+        label: "Registrar Corpo Detalhado da Requisição ao Ocorrer Erro",
         type: "bool",
-        note: "Berguna untuk investigasi dan debugging saat terjadi falha pemanggilan API",
+        note: "Útil para investigação e debugging ao ocorrer falha na chamada de API",
       },
       {
         key: "request_log_erro_codes",
-        label: "Kode Status Erro yang Direkam Rinci",
+        label: "Códigos de Status de Erro Registrados em Detalhe",
         type: "csv_numbers",
         showIf: (cfg) => !!cfg.request_log_enabled,
-        note: "Pisahkan dengan koma kode status HTTP (contoh: 400, 429)",
+        note: "Separe por vírgula os códigos de status HTTP (ex.: 400, 429)",
         placeholder: "400, 429",
       },
     ],
@@ -410,7 +410,7 @@ export default function Config() {
       const res = await api.post("/config/save", { config });
       setMessage({
         type: "success",
-        text: res.data.message || "Configurações sucesso diperbarui dan salvo",
+        text: res.data.message || "Configurações atualizadas e salvas com sucesso",
       });
       await loadConfig({ silent: true });
     } catch (err) {
@@ -453,7 +453,7 @@ export default function Config() {
     });
   };
 
-  // Filter kelompok berdasarkan kategori aktif dan busca
+  // Filtrar grupos por categoria ativa e busca
   const filteredGroups = useMemo(() => {
     let groups = CONFIG_GROUPS;
     if (activeCategory !== "all") {
@@ -491,7 +491,7 @@ export default function Config() {
       return (
         <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2.5">
           <Lock size={14} className="shrink-0" />
-          <span>Nilai ini dikunci melalui variabel lingkungan (.env / OS).</span>
+          <span>Este valor está bloqueado via variável de ambiente (.env / OS).</span>
         </div>
       );
     }
@@ -760,14 +760,14 @@ export default function Config() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-400 gap-3">
           <Loader2 className="animate-spin text-purple-500" size={32} />
-          <p className="text-sm">Carregando configurações dari database...</p>
+          <p className="text-sm">Carregando configurações do banco de dados...</p>
         </div>
       ) : (
         <div className="space-y-6">
           {filteredGroups.length === 0 ? (
             <div className="card text-center py-12 text-gray-400 space-y-2">
               <Filter size={28} className="mx-auto text-gray-600" />
-              <p className="text-sm">Tidak ada configurações yang cocok dengan kata kunci "{searchQuery}".</p>
+              <p className="text-sm">Nenhuma configuração corresponde à palavra-chave "{searchQuery}".</p>
               <button
                 onClick={() => {
                   setSearchQuery("");

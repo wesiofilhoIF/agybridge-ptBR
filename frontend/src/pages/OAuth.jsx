@@ -41,7 +41,7 @@ export default function OAuth({ onNavigateTab }) {
     };
   }, []);
 
-  // Listener window postMessage dari popup callback backend
+  // Listener de window postMessage do callback popup do backend
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.type === "AGYBRIDGE_OAUTH_SUCCESS") {
@@ -53,7 +53,7 @@ export default function OAuth({ onNavigateTab }) {
             handleAuthSuccess(res.data);
           }
         } catch (err) {
-          console.erro("Falha finalisasi callback setelah postMessage:", err);
+          console.erro("Falha ao finalizar callback após postMessage:", err);
         }
       }
     };
@@ -96,7 +96,7 @@ export default function OAuth({ onNavigateTab }) {
         `width=${width},height=${height},left=${left},top=${top},status=no,menubar=no,toolbar=no`
       );
 
-      // Mulai polling backend untuk menunggu autorisasi
+      // Iniciar polling do backend para aguardar autorização
       let attempts = 0;
       const maxAttempts = 60; // 60 x 1.5s = 90 detik timeout
 
@@ -110,7 +110,7 @@ export default function OAuth({ onNavigateTab }) {
         }
 
         try {
-          // Callback endpoint di backend menunggu proses code jika sedang berlangsung
+          // Endpoint de callback no backend aguarda o processamento do código se estiver em andamento
           const callbackRes = await api.post("/auth/callback", {});
           if (callbackRes.data && callbackRes.data.credentials) {
             clearInterval(pollIntervalRef.current);
@@ -119,15 +119,15 @@ export default function OAuth({ onNavigateTab }) {
         } catch (err) {
           // Masih menunggu, abaikan 400 erro sementara sampai concluído
           const detail = err.response?.data?.detail || err.response?.data?.erro || "";
-          if (detail.includes("Alur autentikasi tidak ditemukan")) {
-            // Flow mungkin belum diinisialisasi atau sudah kadaluarsa
+          if (detail.includes("Fluxo de autenticação não encontrado")) {
+            // O fluxo pode não ter sido inicializado ou já ter expirado
           }
         }
       }, 1500);
     } catch (err) {
       setStatus("erro");
       setErroMessage(
-        err.response?.data?.detail || "Falha menghubungi server untuk memulai autentikasi Google."
+        err.response?.data?.detail || "Falha ao contatar o servidor para iniciar a autenticação Google."
       );
     }
   };

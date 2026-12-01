@@ -112,7 +112,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage(res.data.erros?.length ? "erro" : "success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha menjalankan tindakan massal");
+      showMessage("erro", err.response?.data?.detail || "Falha ao executar ação em massa");
     } finally {
       setBusy("__batch__", false);
     }
@@ -149,7 +149,7 @@ export default function Credentials({ onNavigateTab }) {
       const res = await api.post(`/creds/test/${encodeURIComponent(email)}`);
       showMessage(
         "success",
-        res.data.message || (res.status === 429 ? "Kredensial terkena batas laju (429), namun masih valid" : "Kredensial berfungsi normal"),
+        res.data.message || (res.status === 429 ? "Credencial atingiu limite de taxa (429), mas ainda é válida" : "Credencial funcionando normalmente"),
         `Uji Coba Sucesso: ${email}`
       );
       fetchCreds();
