@@ -56,7 +56,7 @@ export default function App() {
     { id: "presets", label: "Preset Coding Agent", icon: Terminal },
     { id: "credentials", label: "Kelola Kredensial", icon: KeyRound },
     { id: "upload", label: "Impor Massal", icon: Upload },
-    { id: "usage-logs", label: "Log Permintaan", icon: BarChart3 },
+    { id: "usage-logs", label: "Log de Requisições", icon: BarChart3 },
     { id: "config", label: "Configurações", icon: Settings },
     { id: "about", label: "Tentang", icon: Info },
   ];

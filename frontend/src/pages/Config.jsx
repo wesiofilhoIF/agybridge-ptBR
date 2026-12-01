@@ -204,7 +204,7 @@ const CONFIG_GROUPS = [
         options: [
           { value: "cache", label: "Pencocokan Cache Hash (Sangat Direkomendasikan)" },
           { value: "random", label: "Acak Seimbang (Random Balance)" },
-          { value: "sticky", label: "Kunci Satu Conta (Sticky Mode)" },
+          { value: "sticky", label: "Fixar Uma Conta (Sticky Mode)" },
         ],
         descriptions: {
           cache: "Cache Hash: Agrupa sessões de chat iguais na mesma credencial para aproveitar o cache de prompt upstream do Google de forma ideal, economizando tokens e acelerando a resposta.",
@@ -236,7 +236,7 @@ const CONFIG_GROUPS = [
   },
   {
     category: "routing",
-    title: "Konfigurasi Endpoint Upstream Google",
+    title: "Configuração de Endpoints Upstream Google",
     description: "Endpoints dos serviços Google APIs e Antigravity.",
     hasRestoreButton: true,
     fields: [
@@ -262,18 +262,18 @@ const CONFIG_GROUPS = [
   },
   {
     category: "modelos",
-    title: "Pemetaan Nama Modeloo (Modeloo Rewrite)",
+    title: "Mapeamento de Nome de Modelo (Model Rewrite)",
     description: "Alias ou edite o nome do modelo do cliente para o modelo upstream disponível de forma transparente.",
     fields: [
       {
         key: "modelo_rewrite_enabled",
-        label: "Aktifkan Pemetaan Nama Modeloo",
+        label: "Ativar Mapeamento de Nome de Modelo",
         type: "bool",
         note: "Mapeia a requisição de modelo do cliente (ex.: gpt-4o) para o modelo upstream (ex.: gemini-3.8-flash-high)",
       },
       {
         key: "modelo_rewrite_rules",
-        label: "Daftar Aturan Regex Pemetaan",
+        label: "Lista de Regras Regex de Mapeamento",
         type: "rules",
         showIf: (cfg) => !!cfg.modelo_rewrite_enabled,
         note: "Formato: Combine Padrão Regex → Substitua pelo Modelo Alvo Upstream",
@@ -318,7 +318,7 @@ const CONFIG_GROUPS = [
       },
       {
         key: "retry_429_interval",
-        label: "Jeda Waktu Antar Percobaan (Detik)",
+        label: "Atraso Entre Tentativas (Segundos)",
         type: "number",
         note: "Tempo de espera antes de tentar a próxima conta (0 para imediato)",
       },
@@ -331,13 +331,13 @@ const CONFIG_GROUPS = [
     fields: [
       {
         key: "auto_ban_enabled",
-        label: "Aktifkan Auto-Ban Otomatis",
+        label: "Ativar Auto-Ban Automático",
         type: "bool",
         note: "Desativa automaticamente a credencial se ela continuar retornando códigos de erro críticos",
       },
       {
         key: "auto_ban_erro_codes",
-        label: "Daftar Kode Status Erro Pemicu Auto-Ban",
+        label: "Lista de Códigos de Status de Erro que Acionam Auto-Ban",
         type: "text",
         note: "Format array JSON kode erro, contoh: [403, 400]",
       },
@@ -345,12 +345,12 @@ const CONFIG_GROUPS = [
   },
   {
     category: "logs",
-    title: "Pencatatan Riwayat & Debugging",
+    title: "Registro de Histórico & Debugging",
     description: "Monitore uso de token, tempo de resposta e payload da requisição para auditoria.",
     fields: [
       {
         key: "usage_log_enabled",
-        label: "Aktifkan Pencatatan Riwayat Permintaan (Usage Logs)",
+        label: "Ativar Registro de Histórico de Requisições (Usage Logs)",
         type: "bool",
         note: "Registra timestamp, nome do modelo, quantidade de tokens e duração no banco SQLite",
       },
@@ -624,7 +624,7 @@ export default function Config() {
                 type="text"
                 value={rule[1]}
                 onChange={(e) => updateRule(idx, 1, e.target.value)}
-                placeholder="Modeloo Target (cth: gemini-3.8-flash-high)"
+                placeholder="Modelo Alvo (ex.: gemini-3.8-flash-high)"
                 className="flex-1 min-w-0 px-3.5 py-2 bg-dark-900 border border-dark-600 rounded-xl text-xs text-white placeholder-gray-500 font-mono"
               />
               <button
@@ -775,7 +775,7 @@ export default function Config() {
                 }}
                 className="text-xs text-purple-400 hover:underline pt-1"
               >
-                Reset Filter Busca
+                Resetar Filtro de Busca
               </button>
             </div>
           ) : (
