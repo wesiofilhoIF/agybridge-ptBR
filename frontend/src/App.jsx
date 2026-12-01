@@ -57,7 +57,7 @@ export default function App() {
     { id: "credentials", label: "Kelola Kredensial", icon: KeyRound },
     { id: "upload", label: "Impor Massal", icon: Upload },
     { id: "usage-logs", label: "Log Permintaan", icon: BarChart3 },
-    { id: "config", label: "Pengaturan", icon: Settings },
+    { id: "config", label: "Configurações", icon: Settings },
     { id: "about", label: "Tentang", icon: Info },
   ];
 
@@ -83,7 +83,7 @@ export default function App() {
               className="px-3 py-1.5 sm:px-4 sm:py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg flex items-center gap-1 sm:gap-2 text-sm"
             >
               <LogOut size={16} />
-              <span className="hidden sm:inline">Keluar</span>
+              <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
 

@@ -66,7 +66,7 @@ export default function UsageLogs() {
   const [rangeHours, setRangeHours] = useState(24);
   const [statusFilter, setStatusFilter] = useState("all");
   const [formatFilter, setFormatFilter] = useState("");
-  const [modelFilter, setModelFilter] = useState("");
+  const [modelFilter, setModeloFilter] = useState("");
   const [statusCodeFilter, setStatusCodeFilter] = useState("");
   const [message, setMessage] = useState(null);
 
@@ -93,7 +93,7 @@ export default function UsageLogs() {
       setItems(res.data.items || []);
       setTotal(res.data.total || 0);
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Gagal memuat log" });
+      setMessage({ type: "error", text: err.response?.data?.detail || "Falha memuat log" });
     } finally {
       setLoading(false);
     }
@@ -124,28 +124,28 @@ export default function UsageLogs() {
   };
 
   const clearLogs = async () => {
-    if (!window.confirm("Apakah Anda yakin ingin membersihkan log panggilan API yang lebih lama dari 3 hari?")) return;
+    if (!window.confirm("Apakah Você yakin ingin membersihkan log panggilan API yang lebih lama dari 3 hari?")) return;
     setClearing(true);
     try {
       const res = await api.post("/usage-logs/clear", null, { params: { days: 3 } });
       setMessage({ type: "success", text: res.data.message || "Log berhasil dibersihkan" });
       refresh();
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Gagal membersihkan log" });
+      setMessage({ type: "error", text: err.response?.data?.detail || "Falha membersihkan log" });
     } finally {
       setClearing(false);
     }
   };
 
   const truncateLogs = async () => {
-    if (!window.confirm("Apakah Anda yakin ingin menghapus SELURUH riwayat log panggilan API? Tindakan ini permanen.")) return;
+    if (!window.confirm("Apakah Você yakin ingin menghapus SELURUH riwayat log panggilan API? Tindakan ini permanen.")) return;
     setClearing(true);
     try {
       const res = await api.post("/usage-logs/clear", null, { params: { days: 0 } });
       setMessage({ type: "success", text: res.data.message || "Seluruh log berhasil dihapus" });
       refresh();
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Gagal menghapus log" });
+      setMessage({ type: "error", text: err.response?.data?.detail || "Falha menghapus log" });
     } finally {
       setClearing(false);
     }
@@ -202,7 +202,7 @@ export default function UsageLogs() {
             </div>
             <div className="min-w-0">
               <div className="text-xl font-bold text-green-400">{stats.success_count}</div>
-              <div className="text-xs text-gray-500">Berhasil</div>
+              <div className="text-xs text-gray-500">Sucesso</div>
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
@@ -211,7 +211,7 @@ export default function UsageLogs() {
             </div>
             <div className="min-w-0">
               <div className="text-xl font-bold text-red-400">{stats.error_count}</div>
-              <div className="text-xs text-gray-500">Gagal</div>
+              <div className="text-xs text-gray-500">Falha</div>
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
@@ -240,13 +240,13 @@ export default function UsageLogs() {
         </button>
         <button onClick={truncateLogs} disabled={clearing} className="btn btn-danger text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5">
           <Trash2 size={15} />
-          Hapus Semua Log
+          Excluir Semua Log
         </button>
       </div>
 
       {/* Modal Notifikasi */}
       {message && (
-        <Modal type={message.type} title={message.type === "success" ? "Berhasil" : "Gagal"} onClose={() => setMessage(null)}>
+        <Modal type={message.type} title={message.type === "success" ? "Sucesso" : "Falha"} onClose={() => setMessage(null)}>
           <span className="whitespace-pre-wrap break-all">{message.text}</span>
         </Modal>
       )}
@@ -272,8 +272,8 @@ export default function UsageLogs() {
           className="w-full sm:w-36"
           options={[
             { value: "all", label: "Status: Semua" },
-            { value: "success", label: "Hanya Berhasil" },
-            { value: "error", label: "Hanya Gagal" },
+            { value: "success", label: "Hanya Sucesso" },
+            { value: "error", label: "Hanya Falha" },
           ]}
         />
         <Select
@@ -289,8 +289,8 @@ export default function UsageLogs() {
         />
         <input
           value={modelFilter}
-          onChange={(e) => { setModelFilter(e.target.value); setPage(1); }}
-          placeholder="Cari model..."
+          onChange={(e) => { setModeloFilter(e.target.value); setPage(1); }}
+          placeholder="Buscar model..."
           className="w-full sm:w-40 bg-dark-800 border border-dark-600 rounded-lg px-3 py-2 text-gray-200 text-xs sm:text-sm placeholder-gray-500"
         />
         <input
@@ -327,11 +327,11 @@ export default function UsageLogs() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`text-xs px-1.5 py-0.5 rounded ${item.success ? "bg-green-500/15 text-green-400" : "bg-red-500/15 text-red-400"}`}>
-                      {item.success ? "✓ Berhasil" : `✗ ${item.status_code || "Gagal"}`}
+                      {item.success ? "✓ Sucesso" : `✗ ${item.status_code || "Falha"}`}
                     </span>
                     <span className="text-sm font-medium text-gray-200 truncate">{item.model_name || "(unknown)"}</span>
                     {item.upstream_model_name && item.upstream_model_name !== item.model_name && (
-                      <span className="text-xs text-gray-500 truncate" title="Model Upstream">→ {item.upstream_model_name}</span>
+                      <span className="text-xs text-gray-500 truncate" title="Modelo Upstream">→ {item.upstream_model_name}</span>
                     )}
                     <span className="text-xs px-1.5 py-0.5 rounded bg-dark-700 text-gray-400">
                       {item.api_format === "openai" ? "OpenAI" : item.api_format === "gemini" ? "Gemini" : item.api_format === "anthropic" ? "Claude" : item.api_format || "?"}
@@ -398,15 +398,15 @@ export default function UsageLogs() {
               {[
                 ["Waktu", formatTime(detail.created_at)],
                 ["ID Permintaan", detail.request_id || "-"],
-                ["Status", detail.success ? "Berhasil" : `Gagal (${detail.status_code})`],
+                ["Status", detail.success ? "Sucesso" : `Falha (${detail.status_code})`],
                 ["Format API", detail.api_format || "-"],
                 ["IP Klien", detail.client_ip || "-"],
-                ["Model Diminta", detail.model_name || "-"],
-                ["Model Upstream", detail.upstream_model_name || detail.model_name || "-"],
-                ["Akun / Kredensial", detail.credential_email || "-"],
+                ["Modelo Diminta", detail.model_name || "-"],
+                ["Modelo Upstream", detail.upstream_model_name || detail.model_name || "-"],
+                ["Conta / Kredensial", detail.credential_email || "-"],
                 ["Streaming (SSE)", detail.is_stream ? "Ya" : "Tidak"],
                 ["Durasi", `${(detail.use_time || 0).toFixed(2)} detik`],
-                ["Total Token", `${formatTokens(detail.total_tokens)} (Masuk: ${formatTokens(detail.prompt_tokens)}, Keluar: ${formatTokens(detail.completion_tokens)})`],
+                ["Total Token", `${formatTokens(detail.total_tokens)} (Entrar: ${formatTokens(detail.prompt_tokens)}, Sair: ${formatTokens(detail.completion_tokens)})`],
                 ...(detail.cached_tokens > 0 ? [["Token Cache", String(detail.cached_tokens)]] : []),
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between py-1 border-b border-dark-700/50">
@@ -461,7 +461,7 @@ export default function UsageLogs() {
                   <h3 className="text-base font-semibold text-purple-400">Payload Permintaan Rinci</h3>
                   <div className="flex items-center gap-2">
                     {copyStatus === "ok" && <span className="text-xs text-green-400">Tersalin</span>}
-                    {copyStatus === "fail" && <span className="text-xs text-red-400">Gagal menyalin</span>}
+                    {copyStatus === "fail" && <span className="text-xs text-red-400">Falha menyalin</span>}
                     <button onClick={copyDetailBody} className="btn btn-secondary text-xs px-3 py-1.5">
                       Salin JSON
                     </button>
@@ -489,7 +489,7 @@ export default function UsageLogs() {
                   )}
                   {detailBody.error_message && (
                     <div>
-                      <div className="text-gray-400 mb-1">Ringkasan Error</div>
+                      <div className="text-gray-400 mb-1">Ringkasan Erro</div>
                       <pre className="bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 overflow-x-auto text-red-300 whitespace-pre-wrap break-all">{detailBody.error_message}</pre>
                     </div>
                   )}

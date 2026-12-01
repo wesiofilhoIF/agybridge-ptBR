@@ -6,12 +6,12 @@ import api from "../api";
 export default function Login({ onSuccess }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setErro] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setErro("");
     setLoading(true);
 
     try {
@@ -19,7 +19,7 @@ export default function Login({ onSuccess }) {
       localStorage.setItem("panelToken", res.data.token);
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.detail || "Gagal masuk");
+      setErro(err.response?.data?.detail || "Falha masuk");
     } finally {
       setLoading(false);
     }
@@ -39,7 +39,7 @@ export default function Login({ onSuccess }) {
 
         {/* Kartu Login */}
         <div className="card">
-          <h2 className="text-xl font-semibold mb-6 text-center">Masuk ke Panel Kontrol</h2>
+          <h2 className="text-xl font-semibold mb-6 text-center">Entrar ke Panel Kontrol</h2>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg mb-4">
@@ -50,7 +50,7 @@ export default function Login({ onSuccess }) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Kata Sandi
+                Senha
               </label>
               <div className="relative">
                 <input
@@ -58,7 +58,7 @@ export default function Login({ onSuccess }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-white placeholder-gray-500 pr-12"
-                  placeholder="Masukkan kata sandi panel kontrol"
+                  placeholder="Entrarkan kata sandi panel kontrol"
                   required
                 />
                 <button
@@ -79,7 +79,7 @@ export default function Login({ onSuccess }) {
               {loading ? (
                 <span className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></span>
               ) : (
-                "Masuk"
+                "Entrar"
               )}
             </button>
           </form>

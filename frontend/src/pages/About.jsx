@@ -102,7 +102,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
             </div>
             <div className="text-gray-300">
               <span className="text-purple-400">❄️</span>{" "}
-              <strong>Cooldown Tingkat Model:</strong> Menangani error 429 secara independen per keluarga model.
+              <strong>Cooldown Tingkat Modelo:</strong> Menangani error 429 secara independen per keluarga model.
             </div>
           </div>
           <div className="space-y-3">
@@ -122,10 +122,10 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
         </div>
       </div>
 
-      {/* Informasi Sistem */}
+      {/* Informação Sistem */}
       {version && (
         <div className="card">
-          <h3 className="text-base font-semibold text-gray-300 mb-3">Informasi Sistem</h3>
+          <h3 className="text-base font-semibold text-gray-300 mb-3">Informação Sistem</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="text-gray-500">
               Versi Saat Ini: <span className="text-gray-300">{version.version || "-"}</span>

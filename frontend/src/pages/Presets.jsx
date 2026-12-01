@@ -33,7 +33,7 @@ export default function Presets() {
   const [activeAgent, setActiveAgent] = useState("cursor");
   const [urlMode, setUrlMode] = useState("local"); // 'local' | 'origin' | 'custom'
   const [customUrl, setCustomUrl] = useState("");
-  const [selectedModel, setSelectedModel] = useState("gemini-4-hydrogen-medium");
+  const [selectedModelo, setSelectedModelo] = useState("gemini-4-hydrogen-medium");
   const [showPassword, setShowPassword] = useState(false);
   const [enableCaveman, setEnableCaveman] = useState(false);
   const [copiedKey, setCopiedKey] = useState(null);
@@ -44,10 +44,10 @@ export default function Presets() {
       const res = await api.get("/config/presets");
       setConfigData(res.data);
       if (res.data.models && res.data.models.length > 0) {
-        setSelectedModel(res.data.models[0].id);
+        setSelectedModelo(res.data.models[0].id);
       }
     } catch (err) {
-      console.error("Gagal memuat preset konfigurasi:", err);
+      console.error("Falha memuat preset konfigurasi:", err);
     } finally {
       setLoading(false);
     }
@@ -101,7 +101,7 @@ export default function Presets() {
 
   // Templates generation
   const cursorRulesContent = `# Cursor Rules - AGYBridge Integration
-# Model: ${selectedModel}
+# Modelo: ${selectedModelo}
 # Endpoint: ${v1Url}
 
 You are an expert AI software engineer connected via AGYBridge.
@@ -114,7 +114,7 @@ ${enableCaveman ? "- Mode Caveman: Kompres jawaban, hemat token, langsung beri s
     {
       "cursor.general.customOpenAIBaseUrl": v1Url,
       "cursor.general.customOpenAIKey": apiKey,
-      "cursor.general.defaultModel": selectedModel,
+      "cursor.general.defaultModelo": selectedModelo,
     },
     null,
     2
@@ -123,16 +123,16 @@ ${enableCaveman ? "- Mode Caveman: Kompres jawaban, hemat token, langsung beri s
   const claudeCodeBash = `# Setup Claude Code CLI dengan AGYBridge
 export ANTHROPIC_BASE_URL="${v1Url}"
 export ANTHROPIC_AUTH_TOKEN="${apiKey}"
-export CLAUDE_MODEL="${selectedModel}"
+export CLAUDE_MODEL="${selectedModelo}"
 
-# Jalankan Claude Code di terminal proyek Anda
+# Jalankan Claude Code di terminal proyek Você
 claude
 `;
 
   const claudeCodePowerShell = `# Setup Claude Code di Windows PowerShell
 $env:ANTHROPIC_BASE_URL="${v1Url}"
 $env:ANTHROPIC_AUTH_TOKEN="${apiKey}"
-$env:CLAUDE_MODEL="${selectedModel}"
+$env:CLAUDE_MODEL="${selectedModelo}"
 
 # Jalankan Claude Code
 claude
@@ -143,8 +143,8 @@ claude
       "apiProvider": "openai-native",
       "openAiBaseUrl": v1Url,
       "openAiApiKey": apiKey,
-      "openAiModelId": selectedModel,
-      "customModelId": selectedModel,
+      "openAiModeloId": selectedModelo,
+      "customModeloId": selectedModelo,
     },
     null,
     2
@@ -154,9 +154,9 @@ claude
     {
       "models": [
         {
-          "title": `AGYBridge - ${selectedModel}`,
+          "title": `AGYBridge - ${selectedModelo}`,
           "provider": "openai",
-          "model": selectedModel,
+          "model": selectedModelo,
           "apiKey": apiKey,
           "apiBase": v1Url,
         },
@@ -182,7 +182,7 @@ claude
           "apiBase": v1Url,
         },
       ],
-      "tabAutocompleteModel": {
+      "tabAutocompleteModelo": {
         "title": "AGYBridge Autocomplete",
         "provider": "openai",
         "model": "gemini-3.8-flash-high",
@@ -194,7 +194,7 @@ claude
     2
   );
 
-  const aiderCommand = `aider --openai-api-base "${v1Url}" --openai-api-key "${apiKey}" --model "openai/${selectedModel}"`;
+  const aiderCommand = `aider --openai-api-base "${v1Url}" --openai-api-key "${apiKey}" --model "openai/${selectedModelo}"`;
 
   const pythonSdkSnippet = `from openai import OpenAI
 
@@ -205,9 +205,9 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="${selectedModel}",
+    model="${selectedModelo}",
     messages=[
-        {"role": "system", "content": "Anda adalah asisten AI yang cerdas dan solutif.${enableCaveman ? ' Mode Caveman: berikan jawaban ringkas & padat.' : ''}"},
+        {"role": "system", "content": "Você adalah asisten AI yang cerdas dan solutif.${enableCaveman ? ' Mode Caveman: berikan jawaban ringkas & padat.' : ''}"},
         {"role": "user", "content": "Halo! Tuliskan contoh fungsi Python untuk parsing JSON."}
     ],
     temperature=0.7
@@ -220,7 +220,7 @@ print(response.choices[0].message.content)
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${apiKey}" \\
   -d '{
-    "model": "${selectedModel}",
+    "model": "${selectedModelo}",
     "messages": [
       {"role": "user", "content": "Halo AGYBridge!"}
     ]
@@ -251,7 +251,7 @@ print(response.choices[0].message.content)
               Preset Export Coding Agent
             </h2>
             <p className="text-sm text-gray-300 mt-1 max-w-2xl leading-relaxed">
-              Gunakan akun Google Antigravity Anda langsung di Cursor, Claude Code, Cline, Continue.dev,
+              Gunakan akun Google Antigravity Você langsung di Cursor, Claude Code, Cline, Continue.dev,
               dan tool coding lainnya tanpa konfigurasi manual yang rumit.
             </p>
           </div>
@@ -320,7 +320,7 @@ print(response.choices[0].message.content)
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
               <Sparkles size={14} className="text-amber-400" />
-              API Key (Kata Sandi API)
+              API Key (Senha API)
             </label>
             <button
               onClick={() => setShowPassword(!showPassword)}
@@ -348,19 +348,19 @@ print(response.choices[0].message.content)
           </div>
         </div>
 
-        {/* Model Default & Caveman */}
+        {/* Modelo Default & Caveman */}
         <div className="card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
               <Cpu size={14} className="text-emerald-400" />
-              Pilihan Model Utama
+              Pilihan Modelo Utama
             </label>
             <span className="text-[10px] text-emerald-400 font-medium">Auto-Failover</span>
           </div>
 
           <select
-            value={selectedModel}
-            onChange={(e) => setSelectedModel(e.target.value)}
+            value={selectedModelo}
+            onChange={(e) => setSelectedModelo(e.target.value)}
             className="w-full px-3 py-2 bg-dark-800 border border-dark-600 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
           >
             {(configData.models || []).map((m) => (
@@ -440,7 +440,7 @@ print(response.choices[0].message.content)
                     className="btn btn-primary text-xs flex items-center gap-1.5"
                   >
                     <Download size={14} />
-                    Unduh .cursorrules
+                    Baixar .cursorrules
                   </button>
                 </div>
               </div>
@@ -450,9 +450,9 @@ print(response.choices[0].message.content)
                 <div className="bg-dark-900 border border-dark-700 p-3.5 rounded-xl space-y-1">
                   <div className="font-semibold text-purple-400 flex items-center gap-1.5">
                     <span className="w-4 h-4 rounded-full bg-purple-600/30 text-purple-300 flex items-center justify-center text-[10px]">1</span>
-                    Buka Settings Cursor
+                    Abrir Settings Cursor
                   </div>
-                  <p className="text-gray-400">Tekan <kbd className="px-1 py-0.5 bg-dark-800 rounded text-gray-300">Ctrl/Cmd + Shift + J</kbd> lalu pilih tab <strong>Models</strong>.</p>
+                  <p className="text-gray-400">Tekan <kbd className="px-1 py-0.5 bg-dark-800 rounded text-gray-300">Ctrl/Cmd + Shift + J</kbd> lalu pilih tab <strong>Modelos</strong>.</p>
                 </div>
 
                 <div className="bg-dark-900 border border-dark-700 p-3.5 rounded-xl space-y-1">
@@ -466,9 +466,9 @@ print(response.choices[0].message.content)
                 <div className="bg-dark-900 border border-dark-700 p-3.5 rounded-xl space-y-1">
                   <div className="font-semibold text-purple-400 flex items-center gap-1.5">
                     <span className="w-4 h-4 rounded-full bg-purple-600/30 text-purple-300 flex items-center justify-center text-[10px]">3</span>
-                    Tambah Model Kustom
+                    Adicionar Modelo Kustom
                   </div>
-                  <p className="text-gray-400">Tambahkan nama model: <code className="text-emerald-300 font-mono">{selectedModel}</code> atau model lainnya.</p>
+                  <p className="text-gray-400">Adicionarkan nama model: <code className="text-emerald-300 font-mono">{selectedModelo}</code> atau model lainnya.</p>
                 </div>
               </div>
 
@@ -529,7 +529,7 @@ print(response.choices[0].message.content)
                     className="btn btn-primary text-xs flex items-center gap-1.5"
                   >
                     <Download size={14} />
-                    Unduh .env.claude
+                    Baixar .env.claude
                   </button>
                 </div>
               </div>
@@ -564,7 +564,7 @@ print(response.choices[0].message.content)
               <div className="bg-purple-900/20 border border-purple-500/20 rounded-xl p-3.5 text-xs text-gray-300 flex items-start gap-2.5">
                 <Sparkles size={16} className="text-purple-400 flex-shrink-0 mt-0.5" />
                 <p>
-                  <strong>Tips Claude Code:</strong> Anda dapat menggunakan model <code>claude-sonnet-4-6</code> atau <code>gemini-3.8-flash-high</code>. AGYBridge secara transparan menerjemahkan format request dan response sehingga semua fitur Claude Code CLI berjalan mulus.
+                  <strong>Tips Claude Code:</strong> Você dapat menggunakan model <code>claude-sonnet-4-6</code> atau <code>gemini-3.8-flash-high</code>. AGYBridge secara transparan menerjemahkan format request dan response sehingga semua fitur Claude Code CLI berjalan mulus.
                 </p>
               </div>
             </div>
@@ -591,19 +591,19 @@ print(response.choices[0].message.content)
                     className="btn btn-secondary text-xs flex items-center gap-1.5"
                   >
                     {copiedKey === "clineSettings" ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                    Salin Pengaturan
+                    Salin Configurações
                   </button>
                   <button
                     onClick={() => downloadFile("cline_settings.json", clineSettingsJson)}
                     className="btn btn-primary text-xs flex items-center gap-1.5"
                   >
                     <Download size={14} />
-                    Unduh JSON
+                    Baixar JSON
                   </button>
                 </div>
               </div>
 
-              {/* Form Ringkasan Pengaturan Cline */}
+              {/* Form Ringkasan Configurações Cline */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-dark-900 border border-dark-700 p-3 rounded-lg">
                   <div className="text-gray-500 mb-1">API Provider:</div>
@@ -618,12 +618,12 @@ print(response.choices[0].message.content)
                   <div className="font-mono text-amber-300 font-semibold">{showPassword ? apiKey : "••••••••••••••••"}</div>
                 </div>
                 <div className="bg-dark-900 border border-dark-700 p-3 rounded-lg">
-                  <div className="text-gray-500 mb-1">Model ID:</div>
-                  <div className="font-mono text-emerald-300 font-semibold">{selectedModel}</div>
+                  <div className="text-gray-500 mb-1">Modelo ID:</div>
+                  <div className="font-mono text-emerald-300 font-semibold">{selectedModelo}</div>
                 </div>
               </div>
 
-              {/* Pratinjau JSON Pengaturan */}
+              {/* Pratinjau JSON Configurações */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs text-gray-400">
                   <span>Nilai konfigurasi siap tempel:</span>
@@ -647,7 +647,7 @@ print(response.choices[0].message.content)
                     Continue.dev (VS Code &amp; JetBrains)
                   </h3>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Asisten AI open source untuk autocomplete dan chat di editor favorit Anda.
+                    Asisten AI open source untuk autocomplete dan chat di editor favorit Você.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -663,13 +663,13 @@ print(response.choices[0].message.content)
                     className="btn btn-primary text-xs flex items-center gap-1.5"
                   >
                     <Download size={14} />
-                    Unduh config.json
+                    Baixar config.json
                   </button>
                 </div>
               </div>
 
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3.5 text-xs text-gray-300">
-                Lokasi berkas: Simpan atau gabungkan ke <code>~/.continue/config.json</code> di komputer lokal Anda.
+                Lokasi berkas: Salvar atau gabungkan ke <code>~/.continue/config.json</code> di komputer lokal Você.
               </div>
 
               {/* JSON Editor continue */}
@@ -725,7 +725,7 @@ print(response.choices[0].message.content)
                     className="btn btn-primary text-xs flex items-center gap-1.5"
                   >
                     <Download size={14} />
-                    Unduh .py
+                    Baixar .py
                   </button>
                 </div>
               </div>

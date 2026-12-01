@@ -39,7 +39,7 @@ export default function UploadPage() {
       setResults(res.data);
     } catch (err) {
       setResults({
-        error: err.response?.data?.detail || "Gagal mengunggah berkas",
+        error: err.response?.data?.detail || "Falha mengunggah berkas",
       });
     } finally {
       setUploading(false);
@@ -70,7 +70,7 @@ export default function UploadPage() {
         </div>
       </div>
 
-      {/* Area Unggah */}
+      {/* Area Enviar */}
       <div
         className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
           dragOver
@@ -123,7 +123,7 @@ export default function UploadPage() {
                 ) : (
                   <Upload size={14} />
                 )}
-                {uploading ? "Mengunggah..." : "Unggah Berkas"}
+                {uploading ? "Mengunggah..." : "Enviar Berkas"}
               </button>
               <button
                 onClick={() => setFiles([])}
@@ -161,7 +161,7 @@ export default function UploadPage() {
         </div>
       )}
 
-      {/* Hasil Unggah */}
+      {/* Hasil Enviar */}
       {results && (
         <div className="card space-y-3">
           {results.error ? (
@@ -173,11 +173,11 @@ export default function UploadPage() {
               <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg flex items-center gap-2">
                 <CheckCircle size={16} />
                 {results.message ||
-                  `Selesai: Berhasil mengunggah ${successCount}/${totalCount} berkas`}
+                  `Concluído: Sucesso mengunggah ${successCount}/${totalCount} berkas`}
               </div>
               {results.results?.some((r) => r.status === "error") && (
                 <div className="space-y-1.5">
-                  <div className="text-sm text-gray-400">Rincian Gagal:</div>
+                  <div className="text-sm text-gray-400">Rincian Falha:</div>
                   {results.results
                     .filter((r) => r.status === "error")
                     .map((r, i) => (

@@ -28,13 +28,13 @@ export default function Credentials({ onNavigateTab }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState("all");
-  const [errorCodeFilter, setErrorCodeFilter] = useState("all");
+  const [errorCodeFilter, setErroCodeFilter] = useState("all");
   const [cooldownFilter, setCooldownFilter] = useState("all");
   const [tierFilter, setTierFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
   const [message, setMessage] = useState(null);
-  const [errorModal, setErrorModal] = useState(null);
+  const [errorModal, setErroModal] = useState(null);
   const [busyFiles, setBusyFiles] = useState(new Set());
   const [now, setNow] = useState(Date.now() / 1000);
   // Status modal kuota
@@ -65,7 +65,7 @@ export default function Credentials({ onNavigateTab }) {
       setStats(res.data.stats || { total: 0, normal: 0, disabled: 0 });
       setSelected(new Set());
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal memuat kredensial");
+      showMessage("error", err.response?.data?.detail || "Falha memuat kredensial");
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export default function Credentials({ onNavigateTab }) {
   }, [fetchCreds]);
 
   const showMessage = useCallback((type, text, title) => {
-    setMessage({ type, text, title: title || (type === "success" ? "Berhasil" : type === "error" ? "Gagal" : "Informasi") });
+    setMessage({ type, text, title: title || (type === "success" ? "Sucesso" : type === "error" ? "Falha" : "Informação") });
   }, []);
 
   const setBusy = (email, busy) => {
@@ -95,7 +95,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage("success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal menjalankan tindakan");
+      showMessage("error", err.response?.data?.detail || "Falha menjalankan tindakan");
     } finally {
       setBusy(email, false);
     }
@@ -112,7 +112,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage(res.data.errors?.length ? "error" : "success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal menjalankan tindakan massal");
+      showMessage("error", err.response?.data?.detail || "Falha menjalankan tindakan massal");
     } finally {
       setBusy("__batch__", false);
     }
@@ -126,17 +126,17 @@ export default function Credentials({ onNavigateTab }) {
         showMessage(
           "success",
           `Project ID: ${res.data.project_id}, Tier: ${res.data.subscription_tier}`,
-          `Verifikasi Berhasil: ${email}`
+          `Verifikasi Sucesso: ${email}`
         );
       } else {
-        showMessage("error", res.data.message || res.data.error || "Verifikasi gagal", `Verifikasi Gagal: ${email}`);
+        showMessage("error", res.data.message || res.data.error || "Verifikasi gagal", `Verifikasi Falha: ${email}`);
       }
       fetchCreds();
     } catch (err) {
       showMessage(
         "error",
         err.response?.data?.detail || err.response?.data?.error || err.response?.data?.message || "Verifikasi gagal",
-        `Verifikasi Gagal: ${email}`
+        `Verifikasi Falha: ${email}`
       );
     } finally {
       setBusy(email, false);
@@ -150,17 +150,17 @@ export default function Credentials({ onNavigateTab }) {
       showMessage(
         "success",
         res.data.message || (res.status === 429 ? "Kredensial terkena batas laju (429), namun masih valid" : "Kredensial berfungsi normal"),
-        `Uji Coba Berhasil: ${email}`
+        `Uji Coba Sucesso: ${email}`
       );
       fetchCreds();
     } catch (err) {
       const data = err.response?.data || {};
       const status = err.response?.status;
-      const upstreamError = data.error || data.detail || data.message || "Uji coba gagal";
+      const upstreamErro = data.error || data.detail || data.message || "Uji coba gagal";
       showMessage(
         status === 429 ? "info" : "error",
-        `HTTP ${status}\n${upstreamError}`,
-        `Uji Coba Gagal: ${email}`
+        `HTTP ${status}\n${upstreamErro}`,
+        `Uji Coba Falha: ${email}`
       );
       fetchCreds();
     } finally {
@@ -177,12 +177,12 @@ export default function Credentials({ onNavigateTab }) {
         const aggregated = aggregateQuota(res.data.quotaGroups || []);
         setQuotaCache((prev) => ({ ...prev, [email]: aggregated }));
       } else {
-        setQuotaCache((prev) => ({ ...prev, [email]: { error: res.data.error || "Gagal mengambil data kuota" } }));
+        setQuotaCache((prev) => ({ ...prev, [email]: { error: res.data.error || "Falha mengambil data kuota" } }));
       }
     } catch (err) {
       setQuotaCache((prev) => ({
         ...prev,
-        [email]: { error: err.response?.data?.detail || err.response?.data?.error || "Gagal mengambil data kuota" },
+        [email]: { error: err.response?.data?.detail || err.response?.data?.error || "Falha mengambil data kuota" },
       }));
     } finally {
       setBusy(email, false);
@@ -250,7 +250,7 @@ export default function Credentials({ onNavigateTab }) {
       URL.revokeObjectURL(url);
       showMessage("success", `Kredensial ${email}.json berhasil diunduh`);
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal mengekspor kredensial");
+      showMessage("error", err.response?.data?.detail || "Falha mengekspor kredensial");
     }
   };
 
@@ -267,18 +267,18 @@ export default function Credentials({ onNavigateTab }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal mengunduh arsip");
+      showMessage("error", err.response?.data?.detail || "Falha mengunduh arsip");
     } finally {
       setBusy("__batch__", false);
     }
   };
 
-  const openErrors = async (email) => {
+  const openErros = async (email) => {
     try {
       const res = await api.get(`/creds/errors/${encodeURIComponent(email)}`);
-      setErrorModal(res.data);
+      setErroModal(res.data);
     } catch (err) {
-      showMessage("error", err.response?.data?.detail || "Gagal memuat detail kesalahan");
+      showMessage("error", err.response?.data?.detail || "Falha memuat detail kesalahan");
     }
   };
 
@@ -340,7 +340,7 @@ export default function Credentials({ onNavigateTab }) {
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <div className="bg-dark-800 border border-dark-600 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-white">{stats.total}</div>
-          <div className="text-xs text-gray-500 mt-0.5">Total Akun</div>
+          <div className="text-xs text-gray-500 mt-0.5">Total Conta</div>
         </div>
         <div className="bg-emerald-900/20 border border-emerald-700/30 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-emerald-400">{stats.normal}</div>
@@ -361,7 +361,7 @@ export default function Credentials({ onNavigateTab }) {
               className="btn btn-primary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5 shadow-md shadow-purple-600/20"
             >
               <Plus size={15} />
-              Tambah Akun (Google OAuth)
+              Adicionar Conta (Google OAuth)
             </button>
           )}
           <button
@@ -411,13 +411,13 @@ export default function Credentials({ onNavigateTab }) {
         <Select
           value={errorCodeFilter}
           onChange={(v) => {
-            setErrorCodeFilter(v);
+            setErroCodeFilter(v);
             setPage(1);
           }}
           className="w-full sm:w-36"
           options={[
-            { value: "all", label: "Error: Semua" },
-            { value: "none", label: "Tanpa Error" },
+            { value: "all", label: "Erro: Semua" },
+            { value: "none", label: "Tanpa Erro" },
             { value: "400", label: "HTTP 400" },
             { value: "403", label: "HTTP 403" },
             { value: "429", label: "HTTP 429" },
@@ -498,7 +498,7 @@ export default function Credentials({ onNavigateTab }) {
               disabled={selected.size === 0 || busyFiles.has("__batch__")}
               className="btn btn-danger text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Hapus Terpilih
+              Excluir Terpilih
             </button>
           </div>
         </div>
@@ -511,7 +511,7 @@ export default function Credentials({ onNavigateTab }) {
         </div>
       ) : items.length === 0 ? (
         <div className="card text-center py-12 text-gray-500 text-sm">
-          Belum ada kredensial tersimpan. Silakan hubungkan akun via tab Autentikasi OAuth atau Impor Massal.
+          Belum ada kredensial tersimpan. Por favor hubungkan akun via tab Autentikasi OAuth atau Impor Massal.
         </div>
       ) : (
         <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
@@ -570,7 +570,7 @@ export default function Credentials({ onNavigateTab }) {
                     )}
                     {cred.error_codes?.length ? (
                       <button
-                        onClick={() => openErrors(cred.email)}
+                        onClick={() => openErros(cred.email)}
                         className="text-red-400 hover:text-red-300 flex items-center gap-1"
                       >
                         <AlertCircle size={12} />
@@ -618,7 +618,7 @@ export default function Credentials({ onNavigateTab }) {
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1 disabled:opacity-40"
                         title="Lihat sisa kuota akun"
                       >
-                        <BarChart3 size={13} /> Kuota
+                        <BarChart3 size={13} /> Cota
                       </button>
                       <button
                         onClick={() => exportCredential(cred.email)}
@@ -643,9 +643,9 @@ export default function Credentials({ onNavigateTab }) {
                       <button
                         onClick={() => doAction(cred.email, "delete")}
                         className="text-xs px-2 py-1.5 rounded-lg bg-red-600/10 hover:bg-red-600/20 text-red-400 flex items-center justify-center gap-1"
-                        title="Hapus kredensial"
+                        title="Excluir kredensial"
                       >
-                        <Trash2 size={13} /> Hapus
+                        <Trash2 size={13} /> Excluir
                       </button>
                     </>
                   )}
@@ -684,11 +684,11 @@ export default function Credentials({ onNavigateTab }) {
         </div>
       )}
 
-      {/* Modal Kuota */}
+      {/* Modal Cota */}
       {quotaModal && (
         <Modal
           type="info"
-          title={`Status Kuota Akun - ${quotaModal.email}`}
+          title={`Status Cota Conta - ${quotaModal.email}`}
           onClose={() => setQuotaModal(null)}
         >
           {busyFiles.has(quotaModal.email) ? (
@@ -750,7 +750,7 @@ export default function Credentials({ onNavigateTab }) {
                 className="w-full text-xs text-gray-400 hover:text-white py-2 rounded-lg bg-dark-700 hover:bg-dark-600 flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <RefreshCw size={12} className={busyFiles.has(quotaModal.email) ? "animate-spin" : ""} />
-                Segarkan Kuota
+                Segarkan Cota
               </button>
             </div>
           ) : (
@@ -763,7 +763,7 @@ export default function Credentials({ onNavigateTab }) {
       {errorModal && (
         <div
           className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
-          onClick={() => setErrorModal(null)}
+          onClick={() => setErroModal(null)}
         >
           <div
             className="bg-dark-900 border border-dark-600 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col"
@@ -775,7 +775,7 @@ export default function Credentials({ onNavigateTab }) {
                 Detail Kesalahan - {errorModal.email}
               </h3>
               <button
-                onClick={() => setErrorModal(null)}
+                onClick={() => setErroModal(null)}
                 className="text-gray-400 hover:text-white flex-shrink-0"
               >
                 ✕
@@ -783,13 +783,13 @@ export default function Credentials({ onNavigateTab }) {
             </div>
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               <div>
-                <div className="text-sm text-gray-400 mb-1">Kode Status Error</div>
+                <div className="text-sm text-gray-400 mb-1">Kode Status Erro</div>
                 <div className="text-red-400 text-sm">
                   {(errorModal.error_codes || []).join(", ") || "Tidak ada"}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-400 mb-1">Pesan Error</div>
+                <div className="text-sm text-gray-400 mb-1">Pesan Erro</div>
                 <pre className="bg-dark-800 border border-dark-600 rounded-lg p-3 sm:p-4 text-xs text-gray-300 overflow-auto max-h-56 whitespace-pre-wrap">
                   {JSON.stringify(errorModal.error_messages, null, 2)}
                 </pre>
@@ -798,7 +798,7 @@ export default function Credentials({ onNavigateTab }) {
                 <button
                   onClick={() => {
                     verifyProject(errorModal.email);
-                    setErrorModal(null);
+                    setErroModal(null);
                   }}
                   className="btn btn-primary text-sm"
                 >
@@ -807,7 +807,7 @@ export default function Credentials({ onNavigateTab }) {
                 <button
                   onClick={() => {
                     testCredential(errorModal.email);
-                    setErrorModal(null);
+                    setErroModal(null);
                   }}
                   className="btn btn-secondary text-sm"
                 >

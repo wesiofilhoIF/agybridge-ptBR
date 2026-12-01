@@ -112,7 +112,7 @@ const CATEGORIES = [
   { id: "all", label: "Semua", icon: Sliders },
   { id: "security", label: "Keamanan & Server", icon: Shield },
   { id: "routing", label: "Jaringan & Routing", icon: Network },
-  { id: "models", label: "Model & Respons", icon: Cpu },
+  { id: "models", label: "Modelo & Respons", icon: Cpu },
   { id: "stability", label: "Stabilitas & Retry", icon: RefreshCw },
   { id: "logs", label: "Log & Analitik", icon: BarChart3 },
 ];
@@ -121,7 +121,7 @@ const CONFIG_GROUPS = [
   {
     category: "security",
     title: "Konfigurasi Host & Kunci Akses",
-    description: "Pengaturan identitas jaringan dan kata sandi otorisasi akses API serta panel.",
+    description: "Configurações identitas jaringan dan kata sandi otorisasi akses API serta panel.",
     fields: [
       {
         key: "host",
@@ -143,7 +143,7 @@ const CONFIG_GROUPS = [
       },
       {
         key: "panel_password",
-        label: "Kata Sandi Panel Web",
+        label: "Senha Panel Web",
         type: "password_toggle",
         note: "Kata sandi yang digunakan saat login ke panel dashboard ini",
       },
@@ -198,13 +198,13 @@ const CONFIG_GROUPS = [
     fields: [
       {
         key: "credential_select_mode",
-        label: "Strategi Rotasi Akun",
+        label: "Strategi Rotasi Conta",
         type: "select",
         note: "Pilih metode distribusi beban antar akun Google yang terdaftar",
         options: [
           { value: "cache", label: "Pencocokan Cache Hash (Sangat Direkomendasikan)" },
           { value: "random", label: "Acak Seimbang (Random Balance)" },
-          { value: "sticky", label: "Kunci Satu Akun (Sticky Mode)" },
+          { value: "sticky", label: "Kunci Satu Conta (Sticky Mode)" },
         ],
         descriptions: {
           cache: "Cache Hash: Mengelompokkan sesi obrolan yang sama ke kredensial yang sama agar memanfaatkan prompt caching upstream Google secara optimal, menghemat token dan mempercepat respons.",
@@ -227,7 +227,7 @@ const CONFIG_GROUPS = [
       },
       {
         key: "proxy",
-        label: "Proksi Keluar (Outbound Proxy)",
+        label: "Proksi Sair (Outbound Proxy)",
         type: "text",
         note: "Mendukung http/https/socks5/socks5h. Kosongkan jika server terhubung langsung ke internet.",
         placeholder: "http://user:pass@proxy:port atau socks5h://127.0.0.1:1080",
@@ -262,12 +262,12 @@ const CONFIG_GROUPS = [
   },
   {
     category: "models",
-    title: "Pemetaan Nama Model (Model Rewrite)",
+    title: "Pemetaan Nama Modelo (Modelo Rewrite)",
     description: "Aliaskan atau ubah nama model klien ke model upstream yang tersedia secara transparan.",
     fields: [
       {
         key: "model_rewrite_enabled",
-        label: "Aktifkan Pemetaan Nama Model",
+        label: "Aktifkan Pemetaan Nama Modelo",
         type: "bool",
         note: "Memetakan request model dari klien (misal gpt-4o) ke model upstream (misal gemini-3.8-flash-high)",
       },
@@ -276,18 +276,18 @@ const CONFIG_GROUPS = [
         label: "Daftar Aturan Regex Pemetaan",
         type: "rules",
         showIf: (cfg) => !!cfg.model_rewrite_enabled,
-        note: "Format: Cocokkan Pola Regex → Gantikan dengan Model Target Upstream",
+        note: "Format: Cocokkan Pola Regex → Gantikan dengan Modelo Target Upstream",
       },
     ],
   },
   {
     category: "models",
     title: "Perilaku Respons & Anti-Pemotongan",
-    description: "Pengaturan pemrosesan token penalaran dan perpanjangan respons teks panjang.",
+    description: "Configurações pemrosesan token penalaran dan perpanjangan respons teks panjang.",
     fields: [
       {
         key: "return_thoughts_to_frontend",
-        label: "Kirim Reasoning / Thinking Process ke Klien",
+        label: "Enviar Reasoning / Thinking Process ke Klien",
         type: "bool",
         note: "Jika aktif, proses berpikir internal model disertakan pada output reasoning",
       },
@@ -326,7 +326,7 @@ const CONFIG_GROUPS = [
   },
   {
     category: "stability",
-    title: "Pemblokiran Akun Otomatis (Auto-Ban)",
+    title: "Pemblokiran Conta Otomatis (Auto-Ban)",
     description: "Lindungi rotasi dari akun yang sudah tidak valid atau diblokir.",
     fields: [
       {
@@ -337,7 +337,7 @@ const CONFIG_GROUPS = [
       },
       {
         key: "auto_ban_error_codes",
-        label: "Daftar Kode Status Error Pemicu Auto-Ban",
+        label: "Daftar Kode Status Erro Pemicu Auto-Ban",
         type: "text",
         note: "Format array JSON kode error, contoh: [403, 400]",
       },
@@ -356,13 +356,13 @@ const CONFIG_GROUPS = [
       },
       {
         key: "request_log_enabled",
-        label: "Rekam Rinci Body Permintaan saat Terjadi Error",
+        label: "Rekam Rinci Body Permintaan saat Terjadi Erro",
         type: "bool",
         note: "Berguna untuk investigasi dan debugging saat terjadi kegagalan pemanggilan API",
       },
       {
         key: "request_log_error_codes",
-        label: "Kode Status Error yang Direkam Rinci",
+        label: "Kode Status Erro yang Direkam Rinci",
         type: "csv_numbers",
         showIf: (cfg) => !!cfg.request_log_enabled,
         note: "Pisahkan dengan koma kode status HTTP (contoh: 400, 429)",
@@ -397,7 +397,7 @@ export default function Config() {
     } catch (err) {
       setMessage({
         type: "error",
-        text: err.response?.data?.detail || "Gagal memuat konfigurasi server",
+        text: err.response?.data?.detail || "Falha memuat konfigurasi server",
       });
     } finally {
       setLoading(false);
@@ -410,13 +410,13 @@ export default function Config() {
       const res = await api.post("/config/save", { config });
       setMessage({
         type: "success",
-        text: res.data.message || "Pengaturan berhasil diperbarui dan disimpan",
+        text: res.data.message || "Configurações berhasil diperbarui dan disimpan",
       });
       await loadConfig({ silent: true });
     } catch (err) {
       setMessage({
         type: "error",
-        text: err.response?.data?.detail || "Gagal menyimpan perubahan pengaturan",
+        text: err.response?.data?.detail || "Falha menyimpan perubahan pengaturan",
       });
     } finally {
       setSaving(false);
@@ -624,14 +624,14 @@ export default function Config() {
                 type="text"
                 value={rule[1]}
                 onChange={(e) => updateRule(idx, 1, e.target.value)}
-                placeholder="Model Target (cth: gemini-3.8-flash-high)"
+                placeholder="Modelo Target (cth: gemini-3.8-flash-high)"
                 className="flex-1 min-w-0 px-3.5 py-2 bg-dark-900 border border-dark-600 rounded-xl text-xs text-white placeholder-gray-500 font-mono"
               />
               <button
                 type="button"
                 onClick={() => removeRule(idx)}
                 className="shrink-0 p-2 text-gray-500 hover:text-red-400 transition-colors"
-                title="Hapus aturan ini"
+                title="Excluir aturan ini"
               >
                 <Trash2 size={16} />
               </button>
@@ -643,7 +643,7 @@ export default function Config() {
             className="btn btn-secondary text-xs px-3.5 py-2 flex items-center gap-1.5"
           >
             <Plus size={14} />
-            Tambah Aturan Pemetaan
+            Adicionar Aturan Pemetaan
           </button>
         </div>
       );
@@ -685,7 +685,7 @@ export default function Config() {
               <Sliders size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white tracking-tight">Pengaturan Gateway</h2>
+              <h2 className="text-base font-bold text-white tracking-tight">Configurações Gateway</h2>
               <p className="text-xs text-gray-400">Konfigurasi jaringan, keamanan, rotasi akun, dan perilaku model</p>
             </div>
           </div>
@@ -705,7 +705,7 @@ export default function Config() {
               className="btn btn-primary text-xs sm:text-sm px-4 py-2 flex items-center gap-1.5 shadow-lg shadow-purple-600/20"
             >
               {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-              {saving ? "Menyimpan..." : "Simpan Perubahan"}
+              {saving ? "Menyimpan..." : "Salvar Perubahan"}
             </button>
           </div>
         </div>
@@ -739,7 +739,7 @@ export default function Config() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari pengaturan..."
+              placeholder="Buscar pengaturan..."
               className="w-full pl-8 pr-3 py-1.5 bg-dark-800 border border-dark-600 rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
             />
           </div>
@@ -750,7 +750,7 @@ export default function Config() {
       {message && (
         <Modal
           type={message.type}
-          title={message.type === "success" ? "Berhasil Disimpan" : "Gagal Memperbarui"}
+          title={message.type === "success" ? "Sucesso Disimpan" : "Falha Memperbarui"}
           onClose={() => setMessage(null)}
         >
           <span className="whitespace-pre-wrap break-all text-sm">{message.text}</span>
@@ -796,7 +796,7 @@ export default function Config() {
                       className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5 self-start"
                     >
                       <RefreshCw size={12} />
-                      Kembalikan Endpoint Resmi
+                      Voltarkan Endpoint Resmi
                     </button>
                   )}
                 </div>
