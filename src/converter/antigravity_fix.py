@@ -43,6 +43,7 @@ DEFAULT_SAFETY_SETTINGS = [
 ]
 
 MAX_OUTPUT_TOKENS = 64000
+DEFAULT_OUTPUT_TOKENS = 4096
 TOP_K = 64
 _CLAUDE_THINKING_SIGNATURE = "skip_thought_signature_validator"
 
@@ -884,8 +885,11 @@ async def normalize_antigravity_request(
     result["safetySettings"] = DEFAULT_SAFETY_SETTINGS
 
     if generation_config:
-        generation_config["maxOutputTokens"] = MAX_OUTPUT_TOKENS
+        requested_max_output = generation_config.get("maxOutputTokens")
+        if isinstance(requested_max_output, int) and not isinstance(requested_max_output, bool) and requested_max_output > 0:
+            generation_config["maxOutputTokens"] = min(requested_max_output, MAX_OUTPUT_TOKENS)
+        else:
+            generation_config["maxOutputTokens"] = DEFAULT_OUTPUT_TOKENS
         generation_config["topK"] = TOP_K
         result["generationConfig"] = generation_config
-
     return result
