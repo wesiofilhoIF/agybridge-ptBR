@@ -95,7 +95,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage("success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha menjalankan tindakan");
+      showMessage("erro", err.response?.data?.detail || "Falha ao executar ação");
     } finally {
       setBusy(email, false);
     }
@@ -129,14 +129,14 @@ export default function Credentials({ onNavigateTab }) {
           `Verifikasi Sucesso: ${email}`
         );
       } else {
-        showMessage("erro", res.data.message || res.data.erro || "Verifikasi falha", `Verifikasi Falha: ${email}`);
+        showMessage("erro", res.data.message || res.data.erro || "Verificação falhou", `Verificação Falhou: ${email}`);
       }
       fetchCreds();
     } catch (err) {
       showMessage(
         "erro",
         err.response?.data?.detail || err.response?.data?.erro || err.response?.data?.message || "Verifikasi falha",
-        `Verifikasi Falha: ${email}`
+        `Verificação Falhou: ${email}`
       );
     } finally {
       setBusy(email, false);
@@ -160,7 +160,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage(
         status === 429 ? "info" : "erro",
         `HTTP ${status}\n${upstreamErro}`,
-        `Uji Coba Falha: ${email}`
+        `Teste Falhou: ${email}`
       );
       fetchCreds();
     } finally {
@@ -248,7 +248,7 @@ export default function Credentials({ onNavigateTab }) {
       a.download = `${email}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showMessage("success", `Kredensial ${email}.json sucesso baixado`);
+      showMessage("success", `Credencial ${email}.json baixada com sucesso`);
     } catch (err) {
       showMessage("erro", err.response?.data?.detail || "Falha ao exportar credenciais");
     }
@@ -267,7 +267,7 @@ export default function Credentials({ onNavigateTab }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha baixando arsip");
+      showMessage("erro", err.response?.data?.detail || "Falha ao baixar arquivo");
     } finally {
       setBusy("__batch__", false);
     }
@@ -278,7 +278,7 @@ export default function Credentials({ onNavigateTab }) {
       const res = await api.get(`/creds/erros/${encodeURIComponent(email)}`);
       setErroModal(res.data);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha carregando detail keerradoan");
+      showMessage("erro", err.response?.data?.detail || "Falha ao carregar detalhes");
     }
   };
 
@@ -340,7 +340,7 @@ export default function Credentials({ onNavigateTab }) {
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <div className="bg-dark-800 border border-dark-600 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-white">{stats.total}</div>
-          <div className="text-xs text-gray-500 mt-0.5">Total Conta</div>
+          <div className="text-xs text-gray-500 mt-0.5">Total de Contas</div>
         </div>
         <div className="bg-emerald-900/20 border border-emerald-700/30 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-emerald-400">{stats.normal}</div>
@@ -393,7 +393,7 @@ export default function Credentials({ onNavigateTab }) {
         )}
       </div>
 
-      {/* Filter Kredensial */}
+      {/* Filtro de Credenciais */}
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 text-sm">
         <Select
           value={statusFilter}
@@ -504,7 +504,7 @@ export default function Credentials({ onNavigateTab }) {
         </div>
       </div>
 
-      {/* Daftar Kartu Kredensial */}
+      {/* Lista de Cards de Credenciais */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="animate-spin text-purple-500" size={28} />
@@ -668,7 +668,7 @@ export default function Credentials({ onNavigateTab }) {
               disabled={page <= 1}
               className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Sebelumnya
+              Anterior
             </button>
             <span className="text-gray-400 text-xs sm:text-sm">
               {page} / {totalPages}
@@ -811,7 +811,7 @@ export default function Credentials({ onNavigateTab }) {
                   }}
                   className="btn btn-secondary text-sm"
                 >
-                  Uji Kredensial
+                  Testar Credencial
                 </button>
               </div>
             </div>
