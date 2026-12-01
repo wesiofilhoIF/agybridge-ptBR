@@ -165,7 +165,7 @@ def _normalize_function_name(name: str) -> str:
                 else:
                     parts.append(char)
             normalized = "".join(parts)
-        except ImportErro:
+        except ImportError:
             log.warning("pypinyin not installed, cannot convert Chinese characters to pinyin")
             normalized = name
     else:
@@ -430,7 +430,7 @@ def _clean_schema_for_gemini(schema: Any, root_schema: Optional[Dict[str, Any]] 
             merged = dict(resolved)
             
             # Important: Per Gemini API constraints, only description and default may coexist with ref
-            # Other fields (type, properties, etc.) must be dropped to prevent 400 erros
+            # Other fields (type, properties, etc.) must be dropped to prevent 400 errors
             for key in ["description", "default"]:
                 if key in schema:
                     merged[key] = schema[key]
@@ -841,7 +841,7 @@ def fix_tool_call_args_types(
                         num_value = float(value)
                         fixed_args[key] = int(num_value) if num_value.is_integer() else num_value
                     log.debug(f"[OPENAI2GEMINI] Fixed argument type: {key} '{value}' -> {fixed_args[key]} ({param_type})")
-                except (ValueErro, AttributeErro):
+                except (ValueError, AttributeError):
                     # Conversion failed, keep as-is
                     fixed_args[key] = value
                     log.warning(f"[OPENAI2GEMINI] Unable to convert argument {key} value '{value}' to {param_type}")
@@ -874,13 +874,13 @@ def fix_tool_call_args_types(
     return fixed_args
 
 
-def convert_openai_tools_to_gemini(openai_tools: List, modelo: str = "") -> List[Dict[str, Any]]:
+def convert_openai_tools_to_gemini(openai_tools: List, model: str = "") -> List[Dict[str, Any]]:
     """
     Convert OpenAI tools format to Gemini functionDeclarations format
 
     Args:
-        openai_tools: OpenAI format tools list (dict or Pydantic modelo)
-        modelo: Modelo name (used to check if Claude modelo)
+        openai_tools: OpenAI format tools list (dict or Pydantic model)
+        model: Model name (used to check if Claude model)
 
     Returns:
         Gemini format tools list
@@ -888,8 +888,8 @@ def convert_openai_tools_to_gemini(openai_tools: List, modelo: str = "") -> List
     if not openai_tools:
         return []
 
-    # Determine if Claude modelo
-    is_claude_modelo = "claude" in modelo.lower()
+    # Determine if Claude model
+    is_claude_model = "claude" in model.lower()
 
     function_declarations = []
 
@@ -923,7 +923,7 @@ def convert_openai_tools_to_gemini(openai_tools: List, modelo: str = "") -> List
 
         # Add parameters (if any) - Gemini CLI internal API uses parametersJsonSchema
         if "parameters" in function:
-            if is_claude_modelo:
+            if is_claude_model:
                 cleaned_params = _clean_schema_for_parameters_json_schema(function["parameters"])
                 log.debug(f"[OPENAI2GEMINI] Using Claude schema cleaning for tool: {normalized_name}")
             else:
@@ -931,9 +931,9 @@ def convert_openai_tools_to_gemini(openai_tools: List, modelo: str = "") -> List
 
             if cleaned_params:
                 declaration["parametersJsonSchema"] = cleaned_params
-            elif is_claude_modelo:
+            elif is_claude_model:
                 declaration["parametersJsonSchema"] = {"type": "object", "properties": {}}
-        elif is_claude_modelo:
+        elif is_claude_model:
             declaration["parametersJsonSchema"] = {"type": "object", "properties": {}}
 
         function_declarations.append(declaration)
@@ -965,7 +965,7 @@ def convert_tool_choice_to_tool_config(
             return {"functionCallingConfig": {"mode": "NONE"}}
         elif tool_choice == "required":
             if tool_names is not None and not tool_names:
-                raise ValueErro("tool_choice 'required' needs at least one function tool")
+                raise ValueError("tool_choice 'required' needs at least one function tool")
             return {"functionCallingConfig": {"mode": "ANY"}}
     elif isinstance(tool_choice, dict):
         # {"type": "function", "function": {"name": "my_function"}}
@@ -974,7 +974,7 @@ def convert_tool_choice_to_tool_config(
             function_name = function.get("name")
             if isinstance(function_name, str) and function_name:
                 if tool_names is not None and function_name not in tool_names:
-                    raise ValueErro(
+                    raise ValueError(
                         f"tool_choice refers to an undeclared function: {function_name}"
                     )
                 return {
@@ -984,7 +984,7 @@ def convert_tool_choice_to_tool_config(
                     }
                 }
 
-    raise ValueErro("Unsupported tool_choice for Antigravity")
+    raise ValueError("Unsupported tool_choice for Antigravity")
 
 
 def _reverse_transform_value(value: Any) -> Any:
@@ -1176,36 +1176,36 @@ def _convert_openai_message_content(role: str, content: Any) -> List[Dict[str, A
     if isinstance(content, str):
         return [{"text": content}] if content else []
     if not isinstance(content, list):
-        raise ValueErro(f"{role} message content must be text or content parts")
+        raise ValueError(f"{role} message content must be text or content parts")
 
     parts = []
     for part in content:
         if not isinstance(part, dict):
-            raise ValueErro(f"{role} message contains an invalid content part")
+            raise ValueError(f"{role} message contains an invalid content part")
         part_type = part.get("type")
         if part_type == "text" or (role == "assistant" and part_type == "refusal"):
             value = part.get(part_type)
             if not isinstance(value, str):
-                raise ValueErro(f"{role} {part_type} content part must contain a string")
+                raise ValueError(f"{role} {part_type} content part must contain a string")
             if value:
                 parts.append({"text": value})
         elif role == "user" and part_type == "image_url":
             image_url = part.get("image_url")
             url = image_url.get("url") if isinstance(image_url, dict) else None
             if not isinstance(url, str) or not url.startswith("data:image/"):
-                raise ValueErro(
+                raise ValueError(
                     "Antigravity requires image_url content as a base64 image data URL"
                 )
             header, separator, encoded = url.partition(",")
             if not separator or not header.endswith(";base64"):
-                raise ValueErro("Invalid base64 image data URL")
+                raise ValueError("Invalid base64 image data URL")
             try:
                 base64.b64decode(encoded, validate=True)
-            except ValueErro as exc:
-                raise ValueErro("Invalid base64 image data URL") from exc
+            except ValueError as exc:
+                raise ValueError("Invalid base64 image data URL") from exc
             parts.append({"inlineData": {"mimeType": header[5:-7], "data": encoded}})
         else:
-            raise ValueErro(
+            raise ValueError(
                 f"{role} content part type {part_type!r} is unsupported by Antigravity"
             )
     return parts
@@ -1260,7 +1260,7 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
             func_name = function["name"]
             normalized_name = _normalize_function_name(func_name)
             if normalized_name in normalized_names:
-                raise ValueErro("Function tool names collide after Antigravity normalization")
+                raise ValueError("Function tool names collide after Antigravity normalization")
             normalized_names.add(normalized_name)
             tool_schemas[func_name] = function.get("parameters", {})
     tool_names = set(tool_schemas)
@@ -1302,15 +1302,15 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
                     and isinstance(part.get("text"), str)
                     for part in content
                 ):
-                    raise ValueErro("Tool message content may only contain text parts")
+                    raise ValueError("Tool message content may only contain text parts")
                 content = "".join(part.get("text", "") for part in content)
             elif not isinstance(content, str):
-                raise ValueErro("Tool message content must be text or text parts")
+                raise ValueError("Tool message content must be text or text parts")
 
             # Parse response data
             try:
                 response_data = json.loads(content)
-            except json.JSONDecodeErro:
+            except json.JSONDecodeError:
                 response_data = {"result": content}
 
             # Ensure response_data is a dict (Gemini API requires response to be an object)
@@ -1331,20 +1331,20 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
         flush_pending_tool_parts()
 
         if role not in ("user", "assistant"):
-            raise ValueErro(f"Unsupported message role: {role}")
+            raise ValueError(f"Unsupported message role: {role}")
 
         parts = _convert_openai_message_content(role, content)
         if role == "assistant" and not parts and message.get("refusal"):
             parts = [{"text": message["refusal"]}]
 
         # Map OpenAI role to Gemini role
-        gemini_role = "modelo" if role == "assistant" else "user"
+        gemini_role = "model" if role == "assistant" else "user"
 
         # Check if tool_calls present
         tool_calls = message.get("tool_calls")
         if tool_calls:
             if role != "assistant":
-                raise ValueErro("Only assistant messages may contain tool_calls")
+                raise ValueError("Only assistant messages may contain tool_calls")
 
             for tool_call in tool_calls:
                 encoded_id = tool_call.get("id", "")
@@ -1357,21 +1357,21 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
                     )
                     if not isinstance(args, dict):
                         # Gemini functionCall.args must be an object; non-objects use fallback recovery
-                        raise ValueErro("tool call arguments must be a JSON object")
+                        raise ValueError("tool call arguments must be a JSON object")
                     func_name = function["name"]
-                except (ValueErro, KeyErro) as exc:
+                except (ValueError, KeyError) as exc:
                     # Upstream fault tolerance: preserve call, recover first JSON object, fallback to empty args.
                     function = tool_call.get("function") or {}
                     func_name = function.get("name")
                     if not func_name:
-                        log.erro(f"Failed to parse tool call (dropped, no name): {exc}")
+                        log.error(f"Failed to parse tool call (dropped, no name): {exc}")
                         continue
                     args = {}
                     raw_args = function.get("arguments", "")
                     if isinstance(raw_args, str) and raw_args:
                         try:
                             recovered, _ = json.JSONDecoder().raw_decode(raw_args.lstrip())
-                        except ValueErro:
+                        except ValueError:
                             recovered = None
                         if isinstance(recovered, dict):
                             args = recovered
@@ -1400,7 +1400,7 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
                 continue
 
         if not parts:
-            raise ValueErro(f"{role} message has no content representable by Antigravity")
+            raise ValueError(f"{role} message has no content representable by Antigravity")
         contents.append({"role": gemini_role, "parts": parts})
 
     # Flush remaining tool parts after loop (if messages end with tool message)
@@ -1420,7 +1420,7 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
 
     # Build generation config
     generation_config = {}
-    modelo = openai_request.get("modelo", "")
+    model = openai_request.get("model", "")
 
     # Base parameters mapping
     if "temperature" in openai_request:
@@ -1478,9 +1478,9 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
     if "systemInstruction" in openai_request:
         gemini_request["systemInstruction"] = openai_request["systemInstruction"]
 
-    # Process tools - pass modelo argument to choose cleaning strategy by modelo type
+    # Process tools - pass model argument to choose cleaning strategy by model type
     if "tools" in openai_request and openai_request["tools"]:
-        gemini_request["tools"] = convert_openai_tools_to_gemini(openai_request["tools"], modelo)
+        gemini_request["tools"] = convert_openai_tools_to_gemini(openai_request["tools"], model)
 
     # Process tool_choice
     if "tool_choice" in openai_request and openai_request["tool_choice"]:
@@ -1497,7 +1497,7 @@ async def convert_openai_to_gemini_request(openai_request: Dict[str, Any]) -> Di
 
 def convert_gemini_to_openai_response(
     gemini_response: Union[Dict[str, Any], Any],
-    modelo: str,
+    model: str,
     status_code: int = 200
 ) -> Dict[str, Any]:
     """
@@ -1507,7 +1507,7 @@ def convert_gemini_to_openai_response(
 
     Args:
         gemini_response: Gemini response body (dict or Response object)
-        modelo: Modelo name
+        model: Model name
         status_code: HTTP status code (default 200)
 
     Returns:
@@ -1528,9 +1528,9 @@ def convert_gemini_to_openai_response(
                         return json.loads(body.decode())
                     return json.loads(str(body))
                 else:
-                    return {"erro": str(gemini_response)}
+                    return {"error": str(gemini_response)}
             except Exception:
-                return {"erro": str(gemini_response)}
+                return {"error": str(gemini_response)}
 
     # Ensure dictionary format
     if not isinstance(gemini_response, dict):
@@ -1546,7 +1546,7 @@ def convert_gemini_to_openai_response(
             else:
                 gemini_response = json.loads(str(gemini_response))
         except Exception:
-            return {"erro": "Invalid response format"}
+            return {"error": "Invalid response format"}
 
     # Unwrap Antigravity response wrapper format
     if "response" in gemini_response:
@@ -1559,7 +1559,7 @@ def convert_gemini_to_openai_response(
         role = candidate.get("content", {}).get("role", "assistant")
 
         # Map Gemini role back to OpenAI role
-        if role == "modelo":
+        if role == "model":
             role = "assistant"
 
         # Extract and separate thinking tokens and standard content
@@ -1588,7 +1588,7 @@ def convert_gemini_to_openai_response(
                 output = result.get("output", "")
                 
                 if output:
-                    label = "output" if outcome == "OUTCOME_OK" else "erro"
+                    label = "output" if outcome == "OUTCOME_OK" else "error"
                     content_parts.append(f"\n```{label}\n{output}\n```\n")
             
             # Handle thought (reasoning content)
@@ -1661,7 +1661,7 @@ def convert_gemini_to_openai_response(
         "id": str(uuid.uuid4()),
         "object": "chat.completion",
         "created": int(time.time()),
-        "modelo": modelo,
+        "model": model,
         "choices": choices,
     }
 
@@ -1673,7 +1673,7 @@ def convert_gemini_to_openai_response(
 
 def convert_gemini_to_openai_stream(
     gemini_stream_chunk: str,
-    modelo: str,
+    model: str,
     response_id: str,
     status_code: int = 200
 ) -> Optional[str]:
@@ -1684,7 +1684,7 @@ def convert_gemini_to_openai_stream(
 
     Args:
         gemini_stream_chunk: Gemini stream chunk string (typically "data: {json}")
-        modelo: Modelo name
+        model: Model name
         response_id: Consistent response ID for stream
         status_code: HTTP status code (default 200)
 
@@ -1721,7 +1721,7 @@ def convert_gemini_to_openai_stream(
 
             # Parse JSON
             gemini_chunk = json.loads(payload_str)
-    except (json.JSONDecodeErro, UnicodeDecodeErro):
+    except (json.JSONDecodeError, UnicodeDecodeError):
         # Parse failed, skip chunk
         return None
 
@@ -1738,7 +1738,7 @@ def convert_gemini_to_openai_stream(
         role = candidate.get("content", {}).get("role", "assistant")
 
         # Map Gemini role back to OpenAI role
-        if role == "modelo":
+        if role == "model":
             role = "assistant"
 
         # Extract and separate thinking tokens and standard content
@@ -1774,7 +1774,7 @@ def convert_gemini_to_openai_stream(
                 output = result.get("output", "")
                 
                 if output:
-                    label = "output" if outcome == "OUTCOME_OK" else "erro"
+                    label = "output" if outcome == "OUTCOME_OK" else "error"
                     content_parts.append(f"\n```{label}\n{output}\n```\n")
             
             # Handle thought (reasoning content)
@@ -1858,7 +1858,7 @@ def convert_gemini_to_openai_stream(
         "id": response_id,
         "object": "chat.completion.chunk",
         "created": int(time.time()),
-        "modelo": modelo,
+        "model": model,
         "choices": choices,
     }
 

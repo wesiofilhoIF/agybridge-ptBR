@@ -35,14 +35,14 @@ async def mark_credential_hung(email: str, reason: str = "Request timed out (sil
     try:
         await database.update_credential_state(email, {
             "health_status": "hung",
-            "health_check_erro": reason[:500],
+            "health_check_error": reason[:500],
             "last_health_check": current_time,
         })
-        # Set cooldown for all main modelo families
+        # Set cooldown for all main model families
         for group in ("gemini", "argon", "claude"):
-            await database.set_modelo_cooldown(email, group, cooldown_until)
+            await database.set_model_cooldown(email, group, cooldown_until)
     except Exception as e:
-        log.erro(f"[HEALTH CHECK] Failed to mark credential {email} as hung: {e}")
+        log.error(f"[HEALTH CHECK] Failed to mark credential {email} as hung: {e}")
 
 
 async def check_credential_health(
@@ -63,16 +63,16 @@ async def check_credential_health(
         credential_data = await database.get_credential(email)
 
     if not credential_data:
-        return {"email": email, "healthy": False, "status": "not_found", "erro": "Credential not found"}
+        return {"email": email, "healthy": False, "status": "not_found", "error": "Credential not found"}
 
     refresh_token = credential_data.get("refresh_token")
     if not refresh_token:
         await database.update_credential_state(email, {
             "health_status": "unhealthy",
-            "health_check_erro": "Missing refresh_token",
+            "health_check_error": "Missing refresh_token",
             "last_health_check": time.time(),
         })
-        return {"email": email, "healthy": False, "status": "missing_refresh_token", "erro": "Missing refresh_token"}
+        return {"email": email, "healthy": False, "status": "missing_refresh_token", "error": "Missing refresh_token"}
 
     # Validate / refresh token if expired
     from src.credential_manager import refresh_token as do_refresh_token, should_refresh_token
@@ -87,26 +87,26 @@ async def check_credential_health(
             if not refreshed:
                 await database.update_credential_state(email, {
                     "health_status": "expired",
-                    "health_check_erro": "Token refresh failed (session expired)",
+                    "health_check_error": "Token refresh failed (session expired)",
                     "last_health_check": time.time(),
                 })
-                return {"email": email, "healthy": False, "status": "expired", "erro": "Token refresh failed"}
+                return {"email": email, "healthy": False, "status": "expired", "error": "Token refresh failed"}
             credential_data = refreshed
-        except asyncio.TimeoutErro:
+        except asyncio.TimeoutError:
             await mark_credential_hung(email, "Token refresh timed out")
-            return {"email": email, "healthy": False, "status": "hung", "erro": "Token refresh timed out"}
+            return {"email": email, "healthy": False, "status": "hung", "error": "Token refresh timed out"}
         except Exception as e:
             await database.update_credential_state(email, {
                 "health_status": "unhealthy",
-                "health_check_erro": f"Token refresh erro: {e}",
+                "health_check_error": f"Token refresh error: {e}",
                 "last_health_check": time.time(),
             })
-            return {"email": email, "healthy": False, "status": "unhealthy", "erro": str(e)}
+            return {"email": email, "healthy": False, "status": "unhealthy", "error": str(e)}
 
     access_token = credential_data.get("access_token") or credential_data.get("token")
     project_id = credential_data.get("project_id", "")
     if not access_token:
-        return {"email": email, "healthy": False, "status": "no_token", "erro": "No access token"}
+        return {"email": email, "healthy": False, "status": "no_token", "error": "No access token"}
 
     # Probe upstream session liveness via retrieveUserQuotaSummary
     from src.api.antigravity import fetch_quota_info
@@ -121,7 +121,7 @@ async def check_credential_health(
             tier = quota_result.get("accountTier", "pro")
             await database.update_credential_state(email, {
                 "health_status": "healthy",
-                "health_check_erro": None,
+                "health_check_error": None,
                 "last_health_check": time.time(),
                 "tier": tier,
             })
@@ -133,41 +133,41 @@ async def check_credential_health(
                 "tier": tier,
             }
         else:
-            err = str(quota_result.get("erro", "Unknown erro"))
+            err = str(quota_result.get("error", "Unknown error"))
             log.warning(f"[HEALTH CHECK] Account unhealthy: {email} - {err}")
             status = "expired" if "401" in err or "403" in err else "unhealthy"
             await database.update_credential_state(email, {
                 "health_status": status,
-                "health_check_erro": err[:500],
+                "health_check_error": err[:500],
                 "last_health_check": time.time(),
             })
             return {
                 "email": email,
                 "healthy": False,
                 "status": status,
-                "erro": err,
+                "error": err,
             }
 
-    except asyncio.TimeoutErro:
+    except asyncio.TimeoutError:
         await mark_credential_hung(email, f"Quota summary probe timed out after {timeout}s")
         return {
             "email": email,
             "healthy": False,
             "status": "hung",
-            "erro": f"Session probe timed out after {timeout}s",
+            "error": f"Session probe timed out after {timeout}s",
         }
     except Exception as e:
         log.warning(f"[HEALTH CHECK] Session check exception for {email}: {e}")
         await database.update_credential_state(email, {
             "health_status": "unhealthy",
-            "health_check_erro": str(e)[:500],
+            "health_check_error": str(e)[:500],
             "last_health_check": time.time(),
         })
         return {
             "email": email,
             "healthy": False,
             "status": "unhealthy",
-            "erro": str(e),
+            "error": str(e),
         }
 
 
@@ -186,7 +186,7 @@ async def check_all_credentials_health(concurrency: int = 5) -> Dict[str, Any]:
         async with sem:
             state = await database.get_credential_state(email)
             if state.get("disabled", False):
-                return {"email": email, "healthy": False, "status": "disabled", "erro": "Credential disabled"}
+                return {"email": email, "healthy": False, "status": "disabled", "error": "Credential disabled"}
             return await check_credential_health(email)
 
     results = await asyncio.gather(*[_bound_check(e) for e in emails], return_exceptions=True)
@@ -198,7 +198,7 @@ async def check_all_credentials_health(concurrency: int = 5) -> Dict[str, Any]:
 
     for res in results:
         if isinstance(res, Exception):
-            formatted_results.append({"healthy": False, "status": "erro", "erro": str(res)})
+            formatted_results.append({"healthy": False, "status": "error", "error": str(res)})
             unhealthy_count += 1
         elif isinstance(res, dict):
             formatted_results.append(res)
@@ -236,16 +236,16 @@ async def _health_check_worker() -> None:
             if await get_health_check_enabled():
                 log.debug("[HEALTH CHECK] Starting periodic credential health check...")
                 await check_all_credentials_health()
-        except asyncio.CancelledErro:
+        except asyncio.CancelledError:
             log.info("[HEALTH CHECK] Background worker cancelled")
             break
         except Exception as e:
-            log.erro(f"[HEALTH CHECK] Periodic health check erro: {e}")
+            log.error(f"[HEALTH CHECK] Periodic health check error: {e}")
 
         try:
             interval = await get_health_check_interval()
             await asyncio.sleep(interval)
-        except asyncio.CancelledErro:
+        except asyncio.CancelledError:
             break
 
 

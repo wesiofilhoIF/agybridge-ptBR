@@ -19,12 +19,12 @@ api.interceptors.request.use((config) => {
 // Response interceptor - handle unauthorized redirects
 api.interceptors.response.use(
   (response) => response,
-  (erro) => {
-    if (erro.response?.status === 401) {
+  (error) => {
+    if (error.response?.status === 401) {
       localStorage.removeItem("panelToken");
       window.location.href = getBasePath();
     }
-    return Promise.reject(erro);
+    return Promise.reject(error);
   }
 );
 

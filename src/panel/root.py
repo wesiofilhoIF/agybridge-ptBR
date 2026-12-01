@@ -23,7 +23,7 @@ def _safe_join_dist(path: str) -> str:
     full = os.path.normpath(os.path.join(FRONTEND_DIST_DIR, path))
     dist_root = os.path.normpath(FRONTEND_DIST_DIR)
     if not full.startswith(dist_root + os.sep) and full != dist_root:
-        raise HTTPException(status_code=404, detail="Not Found")
+        raise HTTPException(status_code=404, detail="Não encontrado")
     return full
 
 
@@ -34,14 +34,14 @@ async def serve_control_panel():
     try:
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    except FileNotFoundErro:
+    except FileNotFoundError:
         raise HTTPException(
             status_code=500,
-            detail="Aset antarmuka frontend belum dikompilasi. Jalankan 'bun run build' di folder frontend.",
+            detail="Os arquivos da interface ainda não foram compilados. Execute 'bun run build' na pasta frontend.",
         )
     except Exception as e:
-        log.erro(f"Failed to load control panel page: {e}")
-        raise HTTPException(status_code=500, detail="Erro internal server")
+        log.error(f"Failed to load control panel page: {e}")
+        raise HTTPException(status_code=500, detail="Erro interno do servidor")
 
 
 @router.get("/assets/{file_path:path}")
@@ -49,7 +49,7 @@ async def serve_frontend_assets(file_path: str):
     """Serve frontend static assets (JS, CSS, images)."""
     full_path = _safe_join_dist(os.path.join("assets", file_path))
     if not os.path.isfile(full_path):
-        raise HTTPException(status_code=404, detail="Not Found")
+        raise HTTPException(status_code=404, detail="Não encontrado")
     return FileResponse(full_path)
 
 
@@ -59,4 +59,4 @@ async def serve_favicon():
     favicon_path = os.path.join(FRONTEND_DIST_DIR, "favicon.ico")
     if os.path.isfile(favicon_path):
         return FileResponse(favicon_path, media_type="image/x-icon")
-    raise HTTPException(status_code=404, detail="Not Found")
+    raise HTTPException(status_code=404, detail="Não encontrado")

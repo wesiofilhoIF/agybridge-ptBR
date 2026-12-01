@@ -34,8 +34,8 @@ def _sanitize_headers(headers: Optional[Dict[str, str]]) -> Dict[str, str]:
 async def record_request_body(
     *,
     request_id: str,
-    modelo_name: str,
-    upstream_modelo_name: str,
+    model_name: str,
+    upstream_model_name: str,
     credential_email: str,
     is_stream: bool,
     status_code: int,
@@ -43,7 +43,7 @@ async def record_request_body(
     headers: Optional[Dict[str, str]],
     payload: Any,
     response_body: str = "",
-    erro_message: str = "",
+    error_message: str = "",
 ) -> Optional[str]:
     """
     Write detailed request/response payload to disk as JSON.
@@ -59,8 +59,8 @@ async def record_request_body(
     entry = {
         "created_at": ts,
         "request_id": request_id,
-        "modelo_name": modelo_name,
-        "upstream_modelo_name": upstream_modelo_name,
+        "model_name": model_name,
+        "upstream_model_name": upstream_model_name,
         "credential_email": credential_email,
         "is_stream": is_stream,
         "status_code": status_code,
@@ -68,7 +68,7 @@ async def record_request_body(
         "request_headers": _sanitize_headers(headers),
         "request_body": payload,
         "response_body": response_body,
-        "erro_message": erro_message,
+        "error_message": error_message,
     }
 
     try:
@@ -121,7 +121,7 @@ def clear_request_body_logs(before_timestamp: Optional[float] = None) -> int:
         for _dirpath, _dirnames, filenames in os.walk(root):
             count += len(filenames)
         try:
-            shutil.rmtree(root, ignore_erros=True)
+            shutil.rmtree(root, ignore_errors=True)
             os.makedirs(root, exist_ok=True)
         except Exception as e:
             log.warning(f"Failed to clear request body log directory: {e}")
@@ -133,12 +133,12 @@ def clear_request_body_logs(before_timestamp: Optional[float] = None) -> int:
         for name in filenames:
             try:
                 ts_ms = int(name.split("_", 1)[0])
-            except ValueErro:
+            except ValueError:
                 continue
             if ts_ms < cutoff_ms:
                 try:
                     os.remove(os.path.join(dirpath, name))
                     deleted += 1
-                except OSErro:
+                except OSError:
                     pass
     return deleted

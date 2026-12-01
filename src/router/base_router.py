@@ -1,75 +1,75 @@
 """
 Base Router - Shared routing utilities
-Provides modelo list processing and shared response handlers
+Provides model list processing and shared response handlers
 """
 
 from datetime import datetime, timezone
 from typing import List
 
-from src.modelos import Modelo, ModeloList
+from src.models import Model, ModelList
 
 
-def create_openai_modelo_list(
-    modelo_ids: List[str],
+def create_openai_model_list(
+    model_ids: List[str],
     owned_by: str = "google"
-) -> ModeloList:
+) -> ModelList:
     """
-    Create OpenAI-compatible modelo list.
+    Create OpenAI-compatible model list.
     
     Args:
-        modelo_ids: List of modelo identifiers
-        owned_by: Modelo owner string
+        model_ids: List of model identifiers
+        owned_by: Model owner string
         
     Returns:
-        ModeloList object
+        ModelList object
     """
     current_timestamp = int(datetime.now(timezone.utc).timestamp())
     
-    modelos = [
-        Modelo(
-            id=modelo_id,
-            object='modelo',
+    models = [
+        Model(
+            id=model_id,
+            object='model',
             created=current_timestamp,
             owned_by=owned_by
         )
-        for modelo_id in modelo_ids
+        for model_id in model_ids
     ]
     
-    return ModeloList(data=modelos)
+    return ModelList(data=models)
 
 
-def create_gemini_modelo_list(
-    modelo_ids: List[str],
+def create_gemini_model_list(
+    model_ids: List[str],
     base_name_extractor=None
 ) -> dict:
     """
-    Create Gemini-compatible modelo list.
+    Create Gemini-compatible model list.
     
     Args:
-        modelo_ids: List of modelo identifiers
-        base_name_extractor: Optional extractor function for base modelo name
+        model_ids: List of model identifiers
+        base_name_extractor: Optional extractor function for base model name
         
     Returns:
-        Dictionary containing Gemini modelo descriptors
+        Dictionary containing Gemini model descriptors
     """
-    gemini_modelos = []
+    gemini_models = []
     
-    for modelo_id in modelo_ids:
-        base_modelo = modelo_id
+    for model_id in model_ids:
+        base_model = model_id
         if base_name_extractor:
             try:
-                base_modelo = base_name_extractor(modelo_id)
+                base_model = base_name_extractor(model_id)
             except Exception:
                 pass
         
-        modelo_info = {
-            "name": f"modelos/{modelo_id}",
-            "baseModeloId": base_modelo,
+        model_info = {
+            "name": f"models/{model_id}",
+            "baseModelId": base_model,
             "version": "001",
-            "displayName": modelo_id,
-            "description": f"Gemini {base_modelo} modelo",
+            "displayName": model_id,
+            "description": f"Gemini {base_model} model",
             "supportedGenerationMethods": ["generateContent", "streamGenerateContent"],
         }
-        gemini_modelos.append(modelo_info)
+        gemini_models.append(model_info)
     
-    return {"modelos": gemini_modelos}
+    return {"models": gemini_models}

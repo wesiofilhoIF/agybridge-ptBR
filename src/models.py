@@ -1,59 +1,59 @@
 """
-Data Modelos (Pydantic v2)
-- Chat APIs: OpenAI / Gemini / Claude request payload modelos
-- Panel APIs: Authentication, credentials management, configuration modelos
+Data Models (Pydantic v2)
+- Chat APIs: OpenAI / Gemini / Claude request payload models
+- Panel APIs: Authentication, credentials management, configuration models
 """
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModelo, ConfigDict, modelo_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
-def modelo_to_dict(modelo: BaseModelo) -> Dict[str, Any]:
-    """Pydantic modelo -> dict"""
-    return modelo.modelo_dump(exclude_none=True)
+def model_to_dict(model: BaseModel) -> Dict[str, Any]:
+    """Pydantic model -> dict"""
+    return model.model_dump(exclude_none=True)
 
 
-# ==================== Modelo List ====================
+# ==================== Model List ====================
 
-class Modelo(BaseModelo):
+class Model(BaseModel):
     id: str
-    object: str = "modelo"
+    object: str = "model"
     created: int = 0
     owned_by: str = "google"
 
 
-class ModeloList(BaseModelo):
-    data: List[Modelo]
+class ModelList(BaseModel):
+    data: List[Model]
 
 
-# ==================== OpenAI Request Modelos ====================
+# ==================== OpenAI Request Models ====================
 
-class OpenAIToolFunction(BaseModelo):
+class OpenAIToolFunction(BaseModel):
     name: str
     description: Optional[str] = None
     parameters: Optional[Dict[str, Any]] = None
 
 
-class OpenAIToolCallFunction(BaseModelo):
+class OpenAIToolCallFunction(BaseModel):
     """An assistant tool call carries arguments, not a tool parameter schema."""
 
     name: str
     arguments: Any = ""
 
 
-class OpenAIToolCall(BaseModelo):
+class OpenAIToolCall(BaseModel):
     id: str
     type: Literal["function"] = "function"
     function: OpenAIToolCallFunction
 
 
-class OpenAITool(BaseModelo):
+class OpenAITool(BaseModel):
     type: Literal["function"] = "function"
     function: OpenAIToolFunction
 
 
-class OpenAIChatMessage(BaseModelo):
+class OpenAIChatMessage(BaseModel):
     role: Literal["system", "developer", "user", "assistant", "tool"]
     content: Any = None
     name: Optional[str] = None
@@ -63,14 +63,14 @@ class OpenAIChatMessage(BaseModelo):
     audio: Optional[Dict[str, Any]] = None
     function_call: Optional[Dict[str, Any]] = None
 
-    @modelo_validator(mode="after")
+    @model_validator(mode="after")
     def validate_message(self):
         if self.tool_calls and self.role != "assistant":
-            raise ValueErro("only assistant messages may contain tool_calls")
+            raise ValueError("only assistant messages may contain tool_calls")
         if self.role == "assistant" and self.audio is not None:
-            raise ValueErro("assistant audio history is unsupported by Antigravity")
+            raise ValueError("assistant audio history is unsupported by Antigravity")
         if self.function_call is not None:
-            raise ValueErro("legacy function_call history is unsupported; use tool_calls")
+            raise ValueError("legacy function_call history is unsupported; use tool_calls")
         if self.role in ("system", "developer") and not isinstance(self.content, str):
             if not isinstance(self.content, list) or not all(
                 isinstance(part, dict)
@@ -78,12 +78,12 @@ class OpenAIChatMessage(BaseModelo):
                 and isinstance(part.get("text"), str)
                 for part in self.content
             ):
-                raise ValueErro("system and developer messages require text content")
+                raise ValueError("system and developer messages require text content")
         return self
 
 
-class OpenAIChatCompletionRequest(BaseModelo):
-    modelo: str
+class OpenAIChatCompletionRequest(BaseModel):
+    model: str
     messages: List[OpenAIChatMessage]
     temperature: Optional[float] = None
     top_p: Optional[float] = None
@@ -97,10 +97,10 @@ class OpenAIChatCompletionRequest(BaseModelo):
     user: Optional[str] = None
 
 
-# ==================== Gemini Request Modelos ====================
+# ==================== Gemini Request Models ====================
 
-class GeminiPart(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class GeminiPart(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
     text: Optional[str] = None
     inlineData: Optional[Dict[str, Any]] = None
@@ -111,24 +111,24 @@ class GeminiPart(BaseModelo):
     thought: Optional[bool] = None
 
 
-class GeminiContent(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class GeminiContent(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
     role: Optional[str] = None
     parts: List[GeminiPart]
 
 
-class GeminiSystemInstruction(BaseModelo):
+class GeminiSystemInstruction(BaseModel):
     parts: Optional[List[GeminiPart]] = None
 
 
-class GeminiImageConfig(BaseModelo):
+class GeminiImageConfig(BaseModel):
     aspectRatio: Optional[str] = None
     imageSize: Optional[str] = None
 
 
-class GeminiGenerationConfig(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class GeminiGenerationConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
     temperature: Optional[float] = None
     topP: Optional[float] = None
@@ -147,13 +147,13 @@ class GeminiGenerationConfig(BaseModelo):
     imageConfig: Optional[GeminiImageConfig] = None
 
 
-class GeminiSafetySetting(BaseModelo):
+class GeminiSafetySetting(BaseModel):
     category: Optional[str] = None
     threshold: Optional[str] = None
 
 
-class GeminiRequest(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class GeminiRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
     contents: List[GeminiContent]
     systemInstruction: Optional[GeminiSystemInstruction] = None
@@ -168,10 +168,10 @@ class GeminiRequest(BaseModelo):
     sessionId: Optional[str] = None
 
 
-# ==================== Claude Request Modelos ====================
+# ==================== Claude Request Models ====================
 
-class ClaudeContentBlock(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class ClaudeContentBlock(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
     type: str
     text: Optional[str] = None
@@ -183,25 +183,25 @@ class ClaudeContentBlock(BaseModelo):
     signature: Optional[str] = None
 
 
-class ClaudeMessage(BaseModelo):
+class ClaudeMessage(BaseModel):
     role: str
     content: Any
 
 
-class ClaudeTool(BaseModelo):
+class ClaudeTool(BaseModel):
     name: str
     description: Optional[str] = None
     input_schema: Optional[Dict[str, Any]] = None
 
 
-class ClaudeMetadata(BaseModelo):
+class ClaudeMetadata(BaseModel):
     user_id: Optional[str] = None
 
 
-class ClaudeRequest(BaseModelo):
-    modelo_config = ConfigDict(extra="allow")
+class ClaudeRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
-    modelo: str
+    model: str
     messages: List[ClaudeMessage]
     system: Optional[Any] = None
     max_tokens: int = 8192
@@ -216,34 +216,34 @@ class ClaudeRequest(BaseModelo):
     thinking: Optional[Dict[str, Any]] = None
 
 
-# ==================== Panel API Modelos ====================
+# ==================== Panel API Models ====================
 
-class LoginRequest(BaseModelo):
+class LoginRequest(BaseModel):
     password: str
 
 
-class AuthStartRequest(BaseModelo):
+class AuthStartRequest(BaseModel):
     project_id: Optional[str] = None
 
 
-class AuthCallbackRequest(BaseModelo):
+class AuthCallbackRequest(BaseModel):
     project_id: Optional[str] = None
 
 
-class AuthCallbackUrlRequest(BaseModelo):
+class AuthCallbackUrlRequest(BaseModel):
     callback_url: str
     project_id: Optional[str] = None
 
 
-class CredFileActionRequest(BaseModelo):
+class CredFileActionRequest(BaseModel):
     email: str
     action: str  # enable, disable, delete
 
 
-class CredFileBatchActionRequest(BaseModelo):
+class CredFileBatchActionRequest(BaseModel):
     action: str  # "enable", "disable", "delete"
     emails: List[str]
 
 
-class ConfigSaveRequest(BaseModelo):
+class ConfigSaveRequest(BaseModel):
     config: dict

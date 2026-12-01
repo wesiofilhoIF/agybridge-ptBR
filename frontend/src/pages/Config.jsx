@@ -109,263 +109,263 @@ function LinesField({ value, onChange, placeholder }) {
 
 // 5 Kategori Terstruktur & Bersih
 const CATEGORIES = [
-  { id: "all", label: "Todos", icon: Sliders },
-  { id: "security", label: "Segurança & Servidor", icon: Shield },
-  { id: "routing", label: "Rede & Roteamento", icon: Network },
-  { id: "modelos", label: "Modelo & Resposta", icon: Cpu },
-  { id: "stability", label: "Estabilidade & Retry", icon: RefreshCw },
-  { id: "logs", label: "Log & Analítica", icon: BarChart3 },
+  { id: "all", label: "Todas", icon: Sliders },
+  { id: "security", label: "Segurança e servidor", icon: Shield },
+  { id: "routing", label: "Rede e roteamento", icon: Network },
+  { id: "models", label: "Modelos e respostas", icon: Cpu },
+  { id: "stability", label: "Estabilidade e novas tentativas", icon: RefreshCw },
+  { id: "logs", label: "Registros e análise", icon: BarChart3 },
 ];
 
 const CONFIG_GROUPS = [
   {
     category: "security",
-    title: "Configuração de Host & Chaves de Acesso",
-    description: "Configurações de identidade de rede e senha de autorização de acesso à API e ao painel.",
+    title: "Configuração do host e chave de acesso",
+    description: "Defina a identidade de rede e as senhas de acesso à API e ao painel.",
     fields: [
       {
         key: "host",
-        label: "Vinculação de Host do Servidor",
+        label: "Interface de rede do servidor",
         type: "text",
-        note: "Use 0.0.0.0 para escutar todas as interfaces de rede (aplica após reinício)",
+        note: "Use 0.0.0.0 para escutar em todas as interfaces de rede (aplicado após reiniciar)",
       },
       {
         key: "port",
-        label: "Porta do Serviço HTTP",
+        label: "Porta do serviço HTTP",
         type: "number",
-        note: "Porta do serviço web e gateway (aplica após reinício)",
+        note: "Porta do serviço web e do gateway (aplicada após reiniciar)",
       },
       {
         key: "api_password",
-        label: "Chave de Acesso à API (Senha da API)",
+        label: "Chave de acesso à API (senha da API)",
         type: "password_toggle",
-        note: "Kunci akses Bearer token untuk endpoint OpenAI, Claude, dan Gemini",
+        note: "Token Bearer de acesso aos endpoints OpenAI, Claude e Gemini",
       },
       {
         key: "panel_password",
-        label: "Senha do Painel Web",
+        label: "Senha do painel web",
         type: "password_toggle",
-        note: "Senha usada ao entrar no painel do dashboard",
+        note: "Senha usada para entrar neste painel",
       },
     ],
   },
   {
     category: "security",
-    title: "Whitelist de Endereços IP",
-    description: "Restrinja o acesso de entrada apenas a endereços IP ou sub-redes CIDR confiáveis.",
+    title: "Lista de permissões de IP",
+    description: "Restrinja o acesso a endereços IP ou sub-redes CIDR confiáveis.",
     fields: [
       {
         key: "ip_whitelist_enabled",
-        label: "Ativar Proteção de Whitelist IP",
+        label: "Ativar lista de permissões de IP",
         type: "bool",
-        note: "Se ativado, IPs fora da lista serão rejeitados diretamente (HTTP 403)",
+        note: "Quando ativada, os IPs que não estiverem na lista serão bloqueados (HTTP 403)",
       },
       {
         key: "ip_whitelist",
-        label: "Lista de Endereços IP / CIDR Permitidos",
+        label: "Endereços IP / CIDR permitidos",
         type: "textarea",
         showIf: (cfg) => !!cfg.ip_whitelist_enabled,
-        note: "Um IP ou CIDR por linha (suporta IPv4 e IPv6). Exemplo: 127.0.0.1 ou 192.168.1.0/24",
+        note: "Informe um IP ou CIDR por linha (IPv4 e IPv6). Exemplos: 127.0.0.1 ou 192.168.1.0/24",
         placeholder: "127.0.0.1\n192.168.1.0/24\n::1",
       },
     ],
   },
   {
     category: "security",
-    title: "Filtro de Palavras Sensíveis",
-    description: "Evite que palavras ou frases específicas acionem limitações upstream.",
+    title: "Filtro de palavras sensíveis",
+    description: "Impeça que determinadas palavras ou expressões acionem restrições do serviço upstream.",
     fields: [
       {
         key: "sensitive_words_enabled",
-        label: "Ativar Filtro de Palavras Sensíveis",
+        label: "Ativar filtro de palavras sensíveis",
         type: "bool",
-        note: "Filtra palavras sensíveis no payload da pergunta antes de encaminhar",
+        note: "Filtra palavras sensíveis no conteúdo da pergunta antes de encaminhá-la",
       },
       {
         key: "sensitive_words",
-        label: "Lista de Palavras Sensíveis",
+        label: "Lista de palavras sensíveis",
         type: "textarea",
         showIf: (cfg) => !!cfg.sensitive_words_enabled,
-        note: "Uma palavra/frase por linha (não diferencia maiúsculas/minúsculas)",
-        placeholder: "kata1\nkata2",
+        note: "Informe uma palavra ou expressão por linha (sem diferenciar maiúsculas de minúsculas)",
+        placeholder: "palavra1\npalavra2",
       },
     ],
   },
   {
     category: "routing",
-    title: "Metode Pemilihan Kredensial (Load Balancing)",
-    description: "Defina a estratégia de seleção de conta upstream Google Antigravity para cada requisição.",
+    title: "Método de seleção de credenciais (balanceamento de carga)",
+    description: "Defina como selecionar a conta Google Antigravity para cada solicitação recebida.",
     fields: [
       {
         key: "credential_select_mode",
-        label: "Strategi Rotasi Conta",
+        label: "Estratégia de rotação de contas",
         type: "select",
-        note: "Escolha o método de distribuição de carga entre as contas Google registradas",
+        note: "Escolha como distribuir a carga entre as contas Google cadastradas",
         options: [
-          { value: "cache", label: "Pencocokan Cache Hash (Sangat Direkomendasikan)" },
-          { value: "random", label: "Acak Seimbang (Random Balance)" },
-          { value: "sticky", label: "Fixar Uma Conta (Sticky Mode)" },
+          { value: "cache", label: "Correspondência por hash de cache (recomendado)" },
+          { value: "random", label: "Distribuição aleatória equilibrada" },
+          { value: "sticky", label: "Manter a mesma conta (modo persistente)" },
         ],
         descriptions: {
-          cache: "Cache Hash: Agrupa sessões de chat iguais na mesma credencial para aproveitar o cache de prompt upstream do Google de forma ideal, economizando tokens e acelerando a resposta.",
-          random: "Random Balance: Escolhe uma conta ativa aleatoriamente a cada requisição para distribuir a carga uniformemente.",
-          sticky: "Sticky Mode: Fixa todas as requisições em uma conta até que ela entre em cooldown (429) ou seja desativada.",
+          cache: "Hash de cache: associa sessões de conversa à mesma credencial para aproveitar o cache de prompts do Google, economizando tokens e acelerando as respostas.",
+          random: "Distribuição aleatória: seleciona uma conta ativa a cada solicitação para dividir a carga entre todas as contas.",
+          sticky: "Modo persistente: mantém todas as solicitações em uma única conta até que ela entre em período de espera (429) ou seja desativada.",
         },
       },
     ],
   },
   {
     category: "routing",
-    title: "Koneksi Proksi & Direktori Kredensial",
-    description: "Configuração de rota de saída (proxy outbound) e local de armazenamento de conta.",
+    title: "Conexão de proxy e diretório de credenciais",
+    description: "Configure a rota de saída (proxy) e o local de armazenamento das contas.",
     fields: [
       {
         key: "credentials_dir",
-        label: "Direktori Berkas Kredensial",
+        label: "Diretório dos arquivos de credenciais",
         type: "text",
-        note: "Local da pasta de armazenamento de credenciais JSON de conta no servidor",
+        note: "Pasta no servidor onde são armazenados os arquivos JSON das contas",
       },
       {
         key: "proxy",
-        label: "Proksi Sair (Outbound Proxy)",
+        label: "Proxy de saída",
         type: "text",
-        note: "Suporta http/https/socks5/socks5h. Deixe vazio se o servidor estiver conectado diretamente à internet.",
+        note: "Aceita http/https/socks5/socks5h. Deixe em branco se o servidor tiver conexão direta com a internet.",
         placeholder: "http://user:pass@proxy:port ou socks5h://127.0.0.1:1080",
       },
     ],
   },
   {
     category: "routing",
-    title: "Configuração de Endpoints Upstream Google",
-    description: "Endpoints dos serviços Google APIs e Antigravity.",
+    title: "Configuração dos endpoints upstream do Google",
+    description: "Endereços dos serviços Google APIs e Antigravity.",
     hasRestoreButton: true,
     fields: [
       {
         key: "oauth_proxy_url",
-        label: "Endpoint Google OAuth2",
+        label: "Endpoint do Google OAuth2",
         type: "text",
-        note: "URL do endpoint para criação e renovação do access token",
+        note: "URL para gerar e renovar tokens de acesso",
       },
       {
         key: "googleapis_proxy_url",
-        label: "Endpoint Google APIs",
+        label: "Endpoint do Google APIs",
         type: "text",
-        note: "URL endpoint upstream Google APIs",
+        note: "URL do serviço upstream Google APIs",
       },
       {
         key: "antigravity_api_url",
-        label: "Endpoint API Antigravity",
+        label: "Endpoint da API Antigravity",
         type: "text",
-        note: "URL endpoint layanan Cloud Code / Antigravity",
+        note: "URL do serviço Cloud Code / Antigravity",
       },
     ],
   },
   {
-    category: "modelos",
-    title: "Mapeamento de Nome de Modelo (Model Rewrite)",
-    description: "Alias ou edite o nome do modelo do cliente para o modelo upstream disponível de forma transparente.",
+    category: "models",
+    title: "Mapeamento de nomes de modelos (reescrita de modelos)",
+    description: "Redirecione ou renomeie modelos solicitados pelo cliente para modelos upstream disponíveis.",
     fields: [
       {
-        key: "modelo_rewrite_enabled",
-        label: "Ativar Mapeamento de Nome de Modelo",
+        key: "model_rewrite_enabled",
+        label: "Ativar mapeamento de nomes de modelos",
         type: "bool",
-        note: "Mapeia a requisição de modelo do cliente (ex.: gpt-4o) para o modelo upstream (ex.: gemini-3.8-flash-high)",
+        note: "Mapeia o modelo solicitado pelo cliente (por exemplo, gpt-4o) para um modelo upstream (por exemplo, gemini-3.8-flash-high)",
       },
       {
-        key: "modelo_rewrite_rules",
-        label: "Lista de Regras Regex de Mapeamento",
+        key: "model_rewrite_rules",
+        label: "Regras de mapeamento por expressão regular",
         type: "rules",
-        showIf: (cfg) => !!cfg.modelo_rewrite_enabled,
-        note: "Formato: Combine Padrão Regex → Substitua pelo Modelo Alvo Upstream",
+        showIf: (cfg) => !!cfg.model_rewrite_enabled,
+        note: "Formato: expressão regular a corresponder → modelo upstream de destino",
       },
     ],
   },
   {
-    category: "modelos",
-    title: "Perilaku Respons & Anti-Pemotongan",
-    description: "Configurações de processamento de token de raciocínio e extensão de resposta de texto longo.",
+    category: "models",
+    title: "Comportamento das respostas e prevenção de cortes",
+    description: "Configure o processamento de tokens de raciocínio e a continuação de respostas longas.",
     fields: [
       {
         key: "return_thoughts_to_frontend",
-        label: "Enviar Processo de Reasoning / Thinking ao Cliente",
+        label: "Enviar raciocínio (thinking) ao cliente",
         type: "bool",
-        note: "Se ativo, o processo de raciocínio interno do modelo é incluído na saída de reasoning",
+        note: "Quando ativado, o processo interno de raciocínio do modelo será incluído na resposta",
       },
       {
         key: "anti_truncation_max_attempts",
-        label: "Batas Maksimal Percobaan Sambung Teks (Anti-Truncate)",
+        label: "Máximo de tentativas para continuar a resposta",
         type: "number",
-        note: "Limite de repetições de reconexão automática se a resposta for cortada por limite de token (1 - 10)",
+        note: "Número máximo de tentativas automáticas para continuar respostas cortadas pelo limite de tokens (1–10)",
       },
     ],
   },
   {
     category: "stability",
-    title: "Percobaan Ulang Otomatis (Retry 429)",
-    description: "Tratamento automático ao enfrentar limite de taxa de requisição (Rate Limit) do Google.",
+    title: "Novas tentativas automáticas (HTTP 429)",
+    description: "Tratamento automático ao atingir o limite de solicitações do Google.",
     fields: [
       {
         key: "retry_429_enabled",
-        label: "Ativar Retry Automático em HTTP 429",
+        label: "Ativar novas tentativas automáticas para HTTP 429",
         type: "bool",
-        note: "Repete automaticamente a requisição ao atingir limite de taxa",
+        note: "Repete automaticamente a solicitação quando o limite de requisições é atingido",
       },
       {
         key: "retry_429_max_retries",
-        label: "Maksimal Percobaan Pengulangan",
+        label: "Número máximo de tentativas",
         type: "number",
-        note: "Número máximo de repetições antes de retornar erro ao cliente (1 - 10)",
+        note: "Número máximo de novas tentativas antes de retornar um erro ao cliente (1–10)",
       },
       {
         key: "retry_429_interval",
-        label: "Atraso Entre Tentativas (Segundos)",
+        label: "Intervalo entre tentativas (segundos)",
         type: "number",
-        note: "Tempo de espera antes de tentar a próxima conta (0 para imediato)",
+        note: "Tempo de espera antes de tentar a próxima conta (0 para tentar imediatamente)",
       },
     ],
   },
   {
     category: "stability",
-    title: "Pemblokiran Conta Otomatis (Auto-Ban)",
-    description: "Proteja a rotação de contas inválidas ou bloqueadas.",
+    title: "Desativação automática de contas",
+    description: "Proteja a rotação contra contas inválidas ou bloqueadas.",
     fields: [
       {
         key: "auto_ban_enabled",
-        label: "Ativar Auto-Ban Automático",
+        label: "Ativar desativação automática",
         type: "bool",
-        note: "Desativa automaticamente a credencial se ela continuar retornando códigos de erro críticos",
+        note: "Desativa automaticamente uma credencial se ela continuar retornando códigos de erro críticos",
       },
       {
-        key: "auto_ban_erro_codes",
-        label: "Lista de Códigos de Status de Erro que Acionam Auto-Ban",
+        key: "auto_ban_error_codes",
+        label: "Códigos de status que acionam a desativação automática",
         type: "text",
-        note: "Format array JSON kode erro, contoh: [403, 400]",
+        note: "Informe um array JSON de códigos de erro. Exemplo: [403, 400]",
       },
     ],
   },
   {
     category: "logs",
-    title: "Registro de Histórico & Debugging",
-    description: "Monitore uso de token, tempo de resposta e payload da requisição para auditoria.",
+    title: "Histórico e depuração",
+    description: "Monitore o uso de tokens, o tempo de resposta e o conteúdo das solicitações para auditoria.",
     fields: [
       {
         key: "usage_log_enabled",
-        label: "Ativar Registro de Histórico de Requisições (Usage Logs)",
+        label: "Registrar histórico de solicitações (registros de uso)",
         type: "bool",
-        note: "Registra timestamp, nome do modelo, quantidade de tokens e duração no banco SQLite",
+        note: "Registra data e hora, nome do modelo, quantidade de tokens e duração no banco de dados SQLite",
       },
       {
         key: "request_log_enabled",
-        label: "Registrar Corpo Detalhado da Requisição ao Ocorrer Erro",
+        label: "Registrar detalhes do corpo da solicitação em caso de erro",
         type: "bool",
-        note: "Útil para investigação e debugging ao ocorrer falha na chamada de API",
+        note: "Útil para investigar e depurar falhas em chamadas à API",
       },
       {
-        key: "request_log_erro_codes",
-        label: "Códigos de Status de Erro Registrados em Detalhe",
+        key: "request_log_error_codes",
+        label: "Códigos de status detalhados nos registros",
         type: "csv_numbers",
         showIf: (cfg) => !!cfg.request_log_enabled,
-        note: "Separe por vírgula os códigos de status HTTP (ex.: 400, 429)",
+        note: "Separe os códigos de status HTTP por vírgula (exemplo: 400, 429)",
         placeholder: "400, 429",
       },
     ],
@@ -396,8 +396,8 @@ export default function Config() {
       if (!silent) setMessage(null);
     } catch (err) {
       setMessage({
-        type: "erro",
-        text: err.response?.data?.detail || "Falha carregando konfigurasi server",
+        type: "error",
+        text: err.response?.data?.detail || "Falha ao carregar as configurações do servidor",
       });
     } finally {
       setLoading(false);
@@ -415,8 +415,8 @@ export default function Config() {
       await loadConfig({ silent: true });
     } catch (err) {
       setMessage({
-        type: "erro",
-        text: err.response?.data?.detail || "Falha menyimpan pereditaran configurações",
+        type: "error",
+        text: err.response?.data?.detail || "Falha ao salvar as alterações nas configurações",
       });
     } finally {
       setSaving(false);
@@ -453,7 +453,7 @@ export default function Config() {
     });
   };
 
-  // Filtrar grupos por categoria ativa e busca
+  // Filtra os grupos por categoria ativa e termo de busca
   const filteredGroups = useMemo(() => {
     let groups = CONFIG_GROUPS;
     if (activeCategory !== "all") {
@@ -491,7 +491,7 @@ export default function Config() {
       return (
         <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2.5">
           <Lock size={14} className="shrink-0" />
-          <span>Este valor está bloqueado via variável de ambiente (.env / OS).</span>
+          <span>Este valor está bloqueado por uma variável de ambiente (.env / sistema operacional).</span>
         </div>
       );
     }
@@ -519,7 +519,7 @@ export default function Config() {
                 : "bg-dark-800 text-gray-500 border-dark-600"
             }`}
           >
-            {value ? "Aktif" : "Nonaktif"}
+            {value ? "Ativado" : "Desativado"}
           </span>
         </div>
       );
@@ -548,7 +548,7 @@ export default function Config() {
             type="button"
             onClick={() => copyValue(value, field.key)}
             className="btn btn-secondary px-3 py-2.5 text-xs shrink-0"
-            title="Salin nilai"
+            title="Copiar valor"
           >
             {copiedKey === field.key ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
           </button>
@@ -568,7 +568,7 @@ export default function Config() {
           />
           {field.descriptions && current && (
             <div className="bg-dark-900/90 border border-purple-500/20 rounded-xl p-3.5 text-xs text-purple-200 leading-relaxed shadow-sm">
-              <span className="font-semibold text-purple-300 mr-1.5">Penjelasan:</span>
+              <span className="font-semibold text-purple-300 mr-1.5">Explicação:</span>
               {field.descriptions[current.value]}
             </div>
           )}
@@ -607,7 +607,7 @@ export default function Config() {
         <div className="space-y-3">
           {rules.length === 0 && (
             <div className="text-xs text-gray-500 bg-dark-900 border border-dark-700 rounded-xl px-4 py-3">
-              Nenhuma regra de mapeamento. Clique no botão abaixo para adicionar um mapeamento de nome de modelo personalizado.
+              Ainda não há regras de mapeamento. Clique no botão abaixo para adicionar um mapeamento de nome de modelo personalizado.
             </div>
           )}
           {rules.map((rule, idx) => (
@@ -616,7 +616,7 @@ export default function Config() {
                 type="text"
                 value={rule[0]}
                 onChange={(e) => updateRule(idx, 0, e.target.value)}
-                placeholder="Pola Regex Klien (cth: ^gpt-4o$)"
+                placeholder="Padrão regex do cliente (ex.: ^gpt-4o$)"
                 className="flex-1 min-w-0 px-3.5 py-2 bg-dark-900 border border-dark-600 rounded-xl text-xs text-white placeholder-gray-500 font-mono"
               />
               <span className="text-purple-400 text-sm shrink-0 font-bold">→</span>
@@ -624,14 +624,14 @@ export default function Config() {
                 type="text"
                 value={rule[1]}
                 onChange={(e) => updateRule(idx, 1, e.target.value)}
-                placeholder="Modelo Alvo (ex.: gemini-3.8-flash-high)"
+                placeholder="Modelo de destino (ex.: gemini-3.8-flash-high)"
                 className="flex-1 min-w-0 px-3.5 py-2 bg-dark-900 border border-dark-600 rounded-xl text-xs text-white placeholder-gray-500 font-mono"
               />
               <button
                 type="button"
                 onClick={() => removeRule(idx)}
                 className="shrink-0 p-2 text-gray-500 hover:text-red-400 transition-colors"
-                title="Excluir aturan ini"
+                title="Remover esta regra"
               >
                 <Trash2 size={16} />
               </button>
@@ -643,7 +643,7 @@ export default function Config() {
             className="btn btn-secondary text-xs px-3.5 py-2 flex items-center gap-1.5"
           >
             <Plus size={14} />
-            Adicionar Aturan Pemetaan
+            Adicionar regra de mapeamento
           </button>
         </div>
       );
@@ -685,8 +685,8 @@ export default function Config() {
               <Sliders size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white tracking-tight">Configurações Gateway</h2>
-              <p className="text-xs text-gray-400">Configuração de rede, segurança, rotação de conta e comportamento do modelo</p>
+              <h2 className="text-base font-bold text-white tracking-tight">Configurações do gateway</h2>
+              <p className="text-xs text-gray-400">Configuração de rede, segurança, rotação de contas e comportamento dos modelos</p>
             </div>
           </div>
 
@@ -697,7 +697,7 @@ export default function Config() {
               className="btn btn-secondary text-xs sm:text-sm px-3.5 py-2 flex items-center gap-1.5"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-              Segarkan
+              Atualizar
             </button>
             <button
               onClick={saveConfig}
@@ -705,12 +705,12 @@ export default function Config() {
               className="btn btn-primary text-xs sm:text-sm px-4 py-2 flex items-center gap-1.5 shadow-lg shadow-purple-600/20"
             >
               {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-              {saving ? "Menyimpan..." : "Salvar Alterações"}
+              {saving ? "Salvando..." : "Salvar alterações"}
             </button>
           </div>
         </div>
 
-        {/* Baris Kategori & Busca */}
+        {/* Linha de categorias e busca */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-3 mt-4 pt-3 border-t border-dark-700/60">
           <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1">
             {CATEGORIES.map((cat) => {
@@ -750,7 +750,7 @@ export default function Config() {
       {message && (
         <Modal
           type={message.type}
-          title={message.type === "success" ? "Sucesso Salvo" : "Falha Memperbarui"}
+          title={message.type === "success" ? "Salvo com sucesso" : "Falha ao atualizar"}
           onClose={() => setMessage(null)}
         >
           <span className="whitespace-pre-wrap break-all text-sm">{message.text}</span>
@@ -775,7 +775,7 @@ export default function Config() {
                 }}
                 className="text-xs text-purple-400 hover:underline pt-1"
               >
-                Resetar Filtro de Busca
+                Limpar filtros de busca
               </button>
             </div>
           ) : (
@@ -796,7 +796,7 @@ export default function Config() {
                       className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5 self-start"
                     >
                       <RefreshCw size={12} />
-                      Voltarkan Endpoint Resmi
+                      Restaurar endpoints oficiais
                     </button>
                   )}
                 </div>

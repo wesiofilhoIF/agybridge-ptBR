@@ -71,15 +71,15 @@ async def close() -> None:
     _memory_store.clear()
 
 
-def derive_session_key(modelo_name: str, gemini_request: Dict[str, Any]) -> Optional[str]:
+def derive_session_key(model_name: str, gemini_request: Dict[str, Any]) -> Optional[str]:
     """
     Derive session key from normalized Gemini request:
-    hash(modelo + systemInstruction or first user turn)
+    hash(model + systemInstruction or first user turn)
     """
     if not isinstance(gemini_request, dict):
         return None
 
-    modelo_part = modelo_name if isinstance(modelo_name, str) else ""
+    model_part = model_name if isinstance(model_name, str) else ""
 
     anchor = None
     system_instruction = gemini_request.get("systemInstruction")
@@ -101,14 +101,14 @@ def derive_session_key(modelo_name: str, gemini_request: Dict[str, Any]) -> Opti
     if anchor is None:
         return None
 
-    digest = hashlib.sha256(f"{modelo_part}|{anchor}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{model_part}|{anchor}".encode("utf-8")).hexdigest()
     return f"auto:{digest[:32]}"
 
 
 def _stable_json(value: Any) -> Optional[str]:
     try:
         return json.dumps(value, sort_keys=True, ensure_ascii=False)
-    except (TypeErro, ValueErro):
+    except (TypeError, ValueError):
         return None
 
 

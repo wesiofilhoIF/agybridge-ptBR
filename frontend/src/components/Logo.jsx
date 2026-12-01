@@ -33,13 +33,13 @@ export default function Logo({ size = 28, className = "" }) {
         fill="url(#agyLeftWing)"
       />
 
-      {/* Asa direita minimalista com gradiente azul claro / ciano */}
+      {/* Sayap Kanan Minimalis dengan Gradien Biru Muda / Cyan */}
       <path
         d="M16 5.5L16 14.5L21.8 25.5H26.5Z"
         fill="url(#agyRightWing)"
       />
 
-      {/* Barra flutuante (Anti-Gravity Floating Bar) */}
+      {/* Palang Melayang (Anti-Gravity Floating Bar) */}
       <rect
         x="11"
         y="18.2"

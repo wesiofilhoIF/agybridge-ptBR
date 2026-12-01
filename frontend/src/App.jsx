@@ -53,12 +53,12 @@ export default function App() {
 
   const tabs = [
     { id: "oauth", label: "Autenticação OAuth", icon: Rocket },
-    { id: "presets", label: "Preset Coding Agent", icon: Terminal },
-    { id: "credentials", label: "Kelola Kredensial", icon: KeyRound },
-    { id: "upload", label: "Impor Massal", icon: Upload },
-    { id: "usage-logs", label: "Log de Requisições", icon: BarChart3 },
+    { id: "presets", label: "Integrações de programação", icon: Terminal },
+    { id: "credentials", label: "Credenciais", icon: KeyRound },
+    { id: "upload", label: "Importar em lote", icon: Upload },
+    { id: "usage-logs", label: "Registros de uso", icon: BarChart3 },
     { id: "config", label: "Configurações", icon: Settings },
-    { id: "about", label: "Tentang", icon: Info },
+    { id: "about", label: "Sobre", icon: Info },
   ];
 
   return (

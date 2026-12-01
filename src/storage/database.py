@@ -24,14 +24,14 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.exc import SQLAlchemyErro
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from log import log
 
 
-# ====================== ORM Modelos ======================
+# ====================== ORM Models ======================
 
 class Base(DeclarativeBase):
     pass
@@ -52,16 +52,16 @@ class AntigravityCredential(Base):
     expiry: Mapped[str] = mapped_column(Text, default="")
 
     disabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    erro_codes: Mapped[str] = mapped_column(Text, default="[]")
-    erro_messages: Mapped[str] = mapped_column(Text, default="[]")
+    error_codes: Mapped[str] = mapped_column(Text, default="[]")
+    error_messages: Mapped[str] = mapped_column(Text, default="[]")
     last_success: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
-    modelo_cooldowns: Mapped[str] = mapped_column(Text, default="{}")
+    model_cooldowns: Mapped[str] = mapped_column(Text, default="{}")
     tier: Mapped[Optional[str]] = mapped_column(String(32), default="pro")
 
     health_status: Mapped[str] = mapped_column(String(32), default="healthy")
     last_health_check: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    health_check_erro: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    health_check_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[float] = mapped_column(Float, default=time.time)
     updated_at: Mapped[float] = mapped_column(Float, default=time.time, onupdate=time.time)
@@ -91,8 +91,8 @@ class UsageLog(Base):
     client_ip: Mapped[str] = mapped_column(String(64), default="")
     request_id: Mapped[str] = mapped_column(String(64), default="")
 
-    modelo_name: Mapped[str] = mapped_column(String(128), default="")
-    upstream_modelo_name: Mapped[str] = mapped_column(String(128), default="")
+    model_name: Mapped[str] = mapped_column(String(128), default="")
+    upstream_model_name: Mapped[str] = mapped_column(String(128), default="")
     credential_email: Mapped[str] = mapped_column(String(320), default="")
     is_stream: Mapped[bool] = mapped_column(Boolean, default=False)
 
@@ -105,11 +105,11 @@ class UsageLog(Base):
     total_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cached_tokens: Mapped[int] = mapped_column(Integer, default=0)
 
-    erro_message: Mapped[str] = mapped_column(Text, default="")
+    error_message: Mapped[str] = mapped_column(Text, default="")
     request_log_file: Mapped[str] = mapped_column(String(512), default="")
 
     __table_args__ = (
-        Index("idx_ul_created_modelo", "created_at", "modelo_name"),
+        Index("idx_ul_created_model", "created_at", "model_name"),
         Index("idx_ul_created_email", "created_at", "credential_email"),
     )
 
@@ -125,7 +125,7 @@ def _load_json(raw: Optional[str], default: Any) -> Any:
         return default
     try:
         return json.loads(raw)
-    except (json.JSONDecodeErro, TypeErro):
+    except (json.JSONDecodeError, TypeError):
         return default
 
 
@@ -140,22 +140,22 @@ def _row_to_credential_dict(row: AntigravityCredential) -> Dict[str, Any]:
     }
 
 
-def get_cooldown_group(modelo_name: str) -> str:
+def get_cooldown_group(model_name: str) -> str:
     """
-    Modelo cooldown group mapping:
+    Model cooldown group mapping:
     - argon -> 'argon'
     - gemini -> 'gemini'
     - claude or gpt -> 'claude_gpt'
-    - other -> modelo_name
+    - other -> model_name
     """
-    lowered = (modelo_name or "").lower()
+    lowered = (model_name or "").lower()
     if "argon" in lowered:
         return "argon"
     if "gemini" in lowered:
         return "gemini"
     if "claude" in lowered or "gpt" in lowered:
         return "claude_gpt"
-    return modelo_name
+    return model_name
 
 
 # ====================== Database Manager ======================
@@ -225,8 +225,8 @@ class Database:
                 log.info("Legacy credential schema detected, rebuilding with email primary key")
                 sync_conn.execute(text(f"DROP TABLE {table_name}"))
 
-        for orm_modelo in (AntigravityCredential, UsageLog):
-            table = orm_modelo.__table__
+        for orm_model in (AntigravityCredential, UsageLog):
+            table = orm_model.__table__
             if not inspector.has_table(table.name):
                 continue
             existing_columns = {c["name"] for c in inspector.get_columns(table.name)}
@@ -262,7 +262,7 @@ class Database:
 
     def _ensure_initialized(self):
         if not self._initialized or not self._session_factory:
-            raise RuntimeErro("Database not initialized")
+            raise RuntimeError("Database not initialized")
 
     @asynccontextmanager
     async def session(self):
@@ -350,11 +350,11 @@ class Database:
             return False
 
     async def get_next_available_credential(
-        self, modelo_name: Optional[str] = None
+        self, model_name: Optional[str] = None
     ) -> Optional[Tuple[str, Dict[str, Any]]]:
         """Select an active credential not in cooldown, prioritizing healthy sessions."""
         current_time = time.time()
-        cd_group = get_cooldown_group(modelo_name) if modelo_name else None
+        cd_group = get_cooldown_group(model_name) if model_name else None
         async with self.session() as s:
             health_order = case(
                 (AntigravityCredential.health_status.in_(["unhealthy", "hung", "expired"]), 1),
@@ -369,7 +369,7 @@ class Database:
             ).all()
             for row in rows:
                 if cd_group:
-                    cooldowns = _load_json(row.modelo_cooldowns, {})
+                    cooldowns = _load_json(row.model_cooldowns, {})
                     cd = cooldowns.get(cd_group)
                     if cd is not None and current_time < cd:
                         continue
@@ -377,13 +377,13 @@ class Database:
             return None
 
     async def get_available_credential_by_email(
-        self, email: str, modelo_name: Optional[str] = None
+        self, email: str, model_name: Optional[str] = None
     ) -> Optional[Tuple[str, Dict[str, Any]]]:
         """Retrieve specific credential by email if active, healthy, and not in cooldown."""
         if not email:
             return None
         current_time = time.time()
-        cd_group = get_cooldown_group(modelo_name) if modelo_name else None
+        cd_group = get_cooldown_group(model_name) if model_name else None
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
@@ -393,7 +393,7 @@ class Database:
             if getattr(row, "health_status", "healthy") in ("hung", "expired"):
                 return None
             if cd_group:
-                cooldowns = _load_json(row.modelo_cooldowns, {})
+                cooldowns = _load_json(row.model_cooldowns, {})
                 cd = cooldowns.get(cd_group)
                 if cd is not None and current_time < cd:
                     return None
@@ -405,9 +405,9 @@ class Database:
         self, email: str, state_updates: Dict[str, Any]
     ) -> bool:
         """Update credential status metadata."""
-        json_fields = {"erro_codes", "erro_messages", "modelo_cooldowns"}
+        json_fields = {"error_codes", "error_messages", "model_cooldowns"}
         float_fields = {"last_success", "last_health_check"}
-        str_fields = {"user_email", "tier", "project_id", "health_status", "health_check_erro"}
+        str_fields = {"user_email", "tier", "project_id", "health_status", "health_check_error"}
         bool_fields = {"disabled"}
         async with self.session() as s:
             values: Dict[str, Any] = {}
@@ -433,7 +433,7 @@ class Database:
     async def get_credential_state(
         self, email: str
     ) -> Dict[str, Any]:
-        """Retrieve credential state without erro messages."""
+        """Retrieve credential state without error messages."""
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
@@ -442,10 +442,10 @@ class Database:
                 return {}
             return {
                 "disabled": bool(row.disabled),
-                "erro_codes": _load_json(row.erro_codes, []),
+                "error_codes": _load_json(row.error_codes, []),
                 "last_success": row.last_success or time.time(),
                 "email": row.email,
-                "modelo_cooldowns": _load_json(row.modelo_cooldowns, {}),
+                "model_cooldowns": _load_json(row.model_cooldowns, {}),
                 "tier": row.tier or "pro",
                 "project_id": row.project_id or "",
             }
@@ -457,19 +457,19 @@ class Database:
             rows = (await s.scalars(select(AntigravityCredential))).all()
             states = {}
             for row in rows:
-                cooldowns = _load_json(row.modelo_cooldowns, {})
+                cooldowns = _load_json(row.model_cooldowns, {})
                 cooldowns = {k: v for k, v in cooldowns.items() if v > current_time}
                 states[row.email] = {
                     "disabled": bool(row.disabled),
-                    "erro_codes": _load_json(row.erro_codes, []),
+                    "error_codes": _load_json(row.error_codes, []),
                     "last_success": row.last_success or time.time(),
                     "email": row.email,
-                    "modelo_cooldowns": cooldowns,
+                    "model_cooldowns": cooldowns,
                     "tier": row.tier or "pro",
                     "project_id": row.project_id or "",
                     "health_status": getattr(row, "health_status", "healthy") or "healthy",
                     "last_health_check": getattr(row, "last_health_check", None),
-                    "health_check_erro": getattr(row, "health_check_erro", None),
+                    "health_check_error": getattr(row, "health_check_error", None),
                 }
             return states
 
@@ -478,7 +478,7 @@ class Database:
         offset: int = 0,
         limit: Optional[int] = None,
         status_filter: str = "all",
-        erro_code_filter: Optional[str] = None,
+        error_code_filter: Optional[str] = None,
         cooldown_filter: Optional[str] = None,
         tier_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
@@ -501,27 +501,27 @@ class Database:
             filter_value = None
             filter_int = None
             filter_none = False
-            if erro_code_filter and erro_code_filter.strip().lower() != "all":
-                if erro_code_filter.strip().lower() == "none":
+            if error_code_filter and error_code_filter.strip().lower() != "all":
+                if error_code_filter.strip().lower() == "none":
                     filter_none = True
                 else:
-                    filter_value = erro_code_filter.strip()
+                    filter_value = error_code_filter.strip()
                     try:
                         filter_int = int(filter_value)
-                    except ValueErro:
+                    except ValueError:
                         filter_int = None
 
             summaries = []
             for row in rows:
-                erro_codes = _load_json(row.erro_codes, [])
-                cooldowns = _load_json(row.modelo_cooldowns, {})
+                error_codes = _load_json(row.error_codes, [])
+                cooldowns = _load_json(row.model_cooldowns, {})
                 active_cooldowns = {k: v for k, v in cooldowns.items() if v > current_time}
 
-                if filter_none and erro_codes:
+                if filter_none and error_codes:
                     continue
                 if filter_value is not None:
                     match = False
-                    for code in erro_codes:
+                    for code in error_codes:
                         if code == filter_value or code == filter_int:
                             match = True
                             break
@@ -530,7 +530,7 @@ class Database:
                                 if int(code) == filter_int:
                                     match = True
                                     break
-                            except ValueErro:
+                            except ValueError:
                                 pass
                     if not match:
                         continue
@@ -538,14 +538,14 @@ class Database:
                 summary = {
                     "email": row.email,
                     "disabled": bool(row.disabled),
-                    "erro_codes": erro_codes,
+                    "error_codes": error_codes,
                     "last_success": row.last_success or current_time,
-                    "modelo_cooldowns": active_cooldowns,
+                    "model_cooldowns": active_cooldowns,
                     "tier": row.tier or "pro",
                     "project_id": row.project_id or "",
                     "health_status": getattr(row, "health_status", "healthy") or "healthy",
                     "last_health_check": getattr(row, "last_health_check", None),
-                    "health_check_erro": getattr(row, "health_check_erro", None),
+                    "health_check_error": getattr(row, "health_check_error", None),
                 }
                 if tier_filter and tier_filter in ("free", "pro", "ultra"):
                     if summary["tier"] != tier_filter:
@@ -585,8 +585,8 @@ class Database:
                 "total_count": len(rows),
             }
 
-    async def get_credential_erros(self, email: str) -> Dict[str, Any]:
-        """Retrieve recorded erros for credential."""
+    async def get_credential_errors(self, email: str) -> Dict[str, Any]:
+        """Retrieve recorded errors for credential."""
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
@@ -594,52 +594,52 @@ class Database:
             if row:
                 return {
                     "email": email,
-                    "erro_codes": _load_json(row.erro_codes, []),
-                    "erro_messages": _load_json(row.erro_messages, []),
+                    "error_codes": _load_json(row.error_codes, []),
+                    "error_messages": _load_json(row.error_messages, []),
                 }
-            return {"email": email, "erro_codes": [], "erro_messages": []}
+            return {"email": email, "error_codes": [], "error_messages": []}
 
-    # ---------- Modelo Cooldowns ----------
+    # ---------- Model Cooldowns ----------
 
-    async def set_modelo_cooldown(
+    async def set_model_cooldown(
         self,
         email: str,
-        modelo_name: str,
+        model_name: str,
         cooldown_until: Optional[float],
     ) -> bool:
-        """Set or clear cooldown timestamp by modelo family."""
-        cd_group = get_cooldown_group(modelo_name)
+        """Set or clear cooldown timestamp by model family."""
+        cd_group = get_cooldown_group(model_name)
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
             )
             if not row:
                 return False
-            cooldowns = _load_json(row.modelo_cooldowns, {})
+            cooldowns = _load_json(row.model_cooldowns, {})
             if cooldown_until is None:
                 cooldowns.pop(cd_group, None)
             else:
                 cooldowns[cd_group] = cooldown_until
-            row.modelo_cooldowns = _dump_json(cooldowns)
+            row.model_cooldowns = _dump_json(cooldowns)
             row.updated_at = time.time()
             return True
 
-    async def clear_all_modelo_cooldowns(self, email: str) -> bool:
-        """Clear all modelo cooldowns for credential."""
+    async def clear_all_model_cooldowns(self, email: str) -> bool:
+        """Clear all model cooldowns for credential."""
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
             )
             if not row:
                 return False
-            row.modelo_cooldowns = "{}"
+            row.model_cooldowns = "{}"
             row.updated_at = time.time()
             return True
 
     async def record_success(
-        self, email: str, modelo_name: Optional[str] = None
+        self, email: str, model_name: Optional[str] = None
     ) -> None:
-        """Clear erro status and modelo cooldown on successful API response."""
+        """Clear error status and model cooldown on successful API response."""
         async with self.session() as s:
             row = await s.scalar(
                 select(AntigravityCredential).where(AntigravityCredential.email == email)
@@ -647,22 +647,22 @@ class Database:
             if not row:
                 return
             changed = False
-            if _load_json(row.erro_codes, []):
-                row.erro_codes = "[]"
-                row.erro_messages = "{}"
+            if _load_json(row.error_codes, []):
+                row.error_codes = "[]"
+                row.error_messages = "{}"
                 row.last_success = time.time()
                 row.updated_at = time.time()
                 changed = True
-            if modelo_name:
-                cd_group = get_cooldown_group(modelo_name)
-                cooldowns = _load_json(row.modelo_cooldowns, {})
+            if model_name:
+                cd_group = get_cooldown_group(model_name)
+                cooldowns = _load_json(row.model_cooldowns, {})
                 if cd_group in cooldowns:
                     cooldowns.pop(cd_group)
-                    row.modelo_cooldowns = _dump_json(cooldowns)
+                    row.model_cooldowns = _dump_json(cooldowns)
                     row.updated_at = time.time()
                     changed = True
             if changed:
-                log.debug(f"Recorded success for {email} (modelo={modelo_name})")
+                log.debug(f"Recorded success for {email} (model={model_name})")
 
     # ---------- Configuration Management ----------
 
@@ -672,7 +672,7 @@ class Database:
             for item in rows:
                 try:
                     self._config_cache[item.key] = json.loads(item.value)
-                except (json.JSONDecodeErro, TypeErro):
+                except (json.JSONDecodeError, TypeError):
                     self._config_cache[item.key] = item.value
             self._config_loaded = True
             log.debug(f"Loaded {len(self._config_cache)} config items")
@@ -722,8 +722,8 @@ class Database:
                     api_format=str(entry.get("api_format", "")),
                     client_ip=str(entry.get("client_ip", "")),
                     request_id=str(entry.get("request_id", "")),
-                    modelo_name=str(entry.get("modelo_name", "")),
-                    upstream_modelo_name=str(entry.get("upstream_modelo_name", "")),
+                    model_name=str(entry.get("model_name", "")),
+                    upstream_model_name=str(entry.get("upstream_model_name", "")),
                     credential_email=str(entry.get("credential_email", "")),
                     is_stream=bool(entry.get("is_stream", False)),
                     status_code=int(entry.get("status_code", 0) or 0),
@@ -733,11 +733,11 @@ class Database:
                     completion_tokens=int(entry.get("completion_tokens", 0) or 0),
                     total_tokens=int(entry.get("total_tokens", 0) or 0),
                     cached_tokens=int(entry.get("cached_tokens", 0) or 0),
-                    erro_message=str(entry.get("erro_message", ""))[:2000],
+                    error_message=str(entry.get("error_message", ""))[:2000],
                     request_log_file=str(entry.get("request_log_file", ""))[:512],
                 ))
                 return True
-        except SQLAlchemyErro as e:
+        except SQLAlchemyError as e:
             log.warning(f"Failed to record usage log: {e}")
             return False
 
@@ -747,7 +747,7 @@ class Database:
         limit: int = 50,
         start_timestamp: Optional[float] = None,
         end_timestamp: Optional[float] = None,
-        modelo_name: str = "",
+        model_name: str = "",
         credential_email: str = "",
         api_format: str = "",
         status: str = "all",
@@ -763,9 +763,9 @@ class Database:
         if end_timestamp:
             stmt = stmt.where(UsageLog.created_at <= end_timestamp)
             count_stmt = count_stmt.where(UsageLog.created_at <= end_timestamp)
-        if modelo_name:
-            stmt = stmt.where(UsageLog.modelo_name == modelo_name)
-            count_stmt = count_stmt.where(UsageLog.modelo_name == modelo_name)
+        if model_name:
+            stmt = stmt.where(UsageLog.model_name == model_name)
+            count_stmt = count_stmt.where(UsageLog.model_name == model_name)
         if credential_email:
             stmt = stmt.where(UsageLog.credential_email == credential_email)
             count_stmt = count_stmt.where(UsageLog.credential_email == credential_email)
@@ -778,7 +778,7 @@ class Database:
         if status == "success":
             stmt = stmt.where(UsageLog.success.is_(True))
             count_stmt = count_stmt.where(UsageLog.success.is_(True))
-        elif status == "erro":
+        elif status == "error":
             stmt = stmt.where(UsageLog.success.is_(False))
             count_stmt = count_stmt.where(UsageLog.success.is_(False))
         if is_stream is not None:
@@ -806,8 +806,8 @@ class Database:
                 "api_format": r.api_format or "",
                 "client_ip": r.client_ip or "",
                 "request_id": r.request_id or "",
-                "modelo_name": r.modelo_name or "",
-                "upstream_modelo_name": r.upstream_modelo_name or "",
+                "model_name": r.model_name or "",
+                "upstream_model_name": r.upstream_model_name or "",
                 "credential_email": r.credential_email or "",
                 "is_stream": r.is_stream,
                 "status_code": r.status_code,
@@ -817,7 +817,7 @@ class Database:
                 "completion_tokens": r.completion_tokens,
                 "total_tokens": r.total_tokens,
                 "cached_tokens": r.cached_tokens or 0,
-                "erro_message": r.erro_message or "",
+                "error_message": r.error_message or "",
                 "request_log_file": r.request_log_file or "",
             }
             for r in rows
@@ -828,7 +828,7 @@ class Database:
         self,
         start_timestamp: Optional[float] = None,
         end_timestamp: Optional[float] = None,
-        modelo_name: str = "",
+        model_name: str = "",
         credential_email: str = "",
         api_format: str = "",
     ) -> Dict[str, Any]:
@@ -837,8 +837,8 @@ class Database:
             conditions.append(UsageLog.created_at >= start_timestamp)
         if end_timestamp:
             conditions.append(UsageLog.created_at <= end_timestamp)
-        if modelo_name:
-            conditions.append(UsageLog.modelo_name == modelo_name)
+        if model_name:
+            conditions.append(UsageLog.model_name == model_name)
         if credential_email:
             conditions.append(UsageLog.credential_email == credential_email)
         if api_format:
@@ -856,34 +856,34 @@ class Database:
             func.coalesce(func.avg(UsageLog.use_time), 0).label("avg_use_time"),
         ).where(*conditions)
 
-        by_modelo = (
+        by_model = (
             select(
-                UsageLog.modelo_name.label("modelo_name"),
+                UsageLog.model_name.label("model_name"),
                 func.count().label("count"),
                 func.coalesce(func.sum(UsageLog.total_tokens), 0).label("total_tokens"),
             )
             .where(*conditions)
-            .group_by(UsageLog.modelo_name)
+            .group_by(UsageLog.model_name)
             .order_by(func.count().desc())
             .limit(50)
         )
 
         async with self.session() as s:
             row = (await s.execute(agg)).one()
-            modelo_rows = (await s.execute(by_modelo)).all()
+            model_rows = (await s.execute(by_model)).all()
 
         return {
             "total_requests": row.total_requests or 0,
             "success_count": row.success_count or 0,
-            "erro_count": (row.total_requests or 0) - (row.success_count or 0),
+            "error_count": (row.total_requests or 0) - (row.success_count or 0),
             "prompt_tokens": row.prompt_tokens or 0,
             "completion_tokens": row.completion_tokens or 0,
             "total_tokens": row.total_tokens or 0,
             "cached_tokens": row.cached_tokens or 0,
             "avg_use_time": round(float(row.avg_use_time or 0), 2),
-            "by_modelo": [
-                {"modelo_name": m.modelo_name or "(unknown)", "count": m.count, "total_tokens": m.total_tokens}
-                for m in modelo_rows
+            "by_model": [
+                {"model_name": m.model_name or "(unknown)", "count": m.count, "total_tokens": m.total_tokens}
+                for m in model_rows
             ],
         }
 

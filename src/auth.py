@@ -70,7 +70,7 @@ def _cleanup_auth_flow_server(state: str):
                 port = flow_data_to_clean.get("callback_port")
                 async_shutdown_server(server, port)
         except Exception as e:
-            log.debug(f"Erro shutting down server: {e}")
+            log.debug(f"Error shutting down server: {e}")
         del auth_flows[state]
 
 
@@ -170,7 +170,7 @@ async def find_available_port(start_port: int = None) -> int:
                 s.bind(("0.0.0.0", port))
                 log.info(f"Found available port: {port}")
                 return port
-        except OSErro:
+        except OSError:
             continue
 
     # Let OS assign if none in range
@@ -180,9 +180,9 @@ async def find_available_port(start_port: int = None) -> int:
             port = s.getsockname()[1]
             log.info(f"OS assigned available port: {port}")
             return port
-    except OSErro as e:
-        log.erro(f"Cannot find available port: {e}")
-        raise RuntimeErro("No available port found")
+    except OSError as e:
+        log.error(f"Cannot find available port: {e}")
+        raise RuntimeError("No available port found")
 
 
 def create_callback_server(port: int) -> HTTPServer:
@@ -193,8 +193,8 @@ def create_callback_server(port: int) -> HTTPServer:
         server.timeout = 1.0
         log.info(f"Created OAuth callback server on port: {port}")
         return server
-    except OSErro as e:
-        log.erro(f"Failed to create server on port {port}: {e}")
+    except OSError as e:
+        log.error(f"Failed to create server on port {port}: {e}")
         raise
 
 
@@ -218,7 +218,7 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
 <html>
 <head>
   <meta charset="utf-8">
-  <title>AGYBridge - Autenticação bem-sucedida</title>
+  <title>AGYBridge - Autenticação concluída</title>
   <style>
     body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; text-align: center; }}
     .card {{ background: #1e293b; padding: 2.5rem; border-radius: 1rem; border: 1px solid #334155; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); max-width: 420px; }}
@@ -230,8 +230,8 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
 <body>
   <div class="card">
     <div class="badge">AGYBridge OAuth</div>
-    <h1>Autenticação bem-sucedida!</h1>
-    <p>Conta Google verificada com sucesso. Esta janela fechará automaticamente em instantes.</p>
+    <h1>Autenticação concluída!</h1>
+    <p>Sua conta Google foi verificada. Esta janela será fechada automaticamente em alguns segundos.</p>
   </div>
   <script>
     if (window.opener) {{
@@ -253,8 +253,8 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
             self.end_headers()
             fail_html = """<!DOCTYPE html>
 <html><body style="font-family: sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding-top: 100px;">
-  <h1 style="color: #ef4444;">Autenticação falhou</h1>
-  <p style="color: #94a3b8;">Parameter alur autentikasi tidak valid atau telah kedaluwarsa. Por favor coba voltar dari panel.</p>
+  <h1 style="color: #ef4444;">Falha na autenticação</h1>
+  <p style="color: #94a3b8;">Os parâmetros do fluxo de autenticação são inválidos ou expiraram. Tente novamente pelo painel.</p>
 </body></html>"""
             self.wfile.write(fail_html.encode("utf-8"))
 
@@ -280,10 +280,10 @@ async def create_auth_url(
             server_thread.start()
             log.info(f"OAuth callback server started on port: {callback_port}")
         except Exception as e:
-            log.erro(f"Failed to start callback server: {e}")
+            log.error(f"Failed to start callback server: {e}")
             return {
                 "success": False,
-                "erro": f"Failed to start OAuth callback server on port {callback_port}: {str(e)}",
+                "error": f"Failed to start OAuth callback server on port {callback_port}: {str(e)}",
             }
 
         flow = Flow(
@@ -344,8 +344,8 @@ async def create_auth_url(
         }
 
     except Exception as e:
-        log.erro(f"Failed to create auth URL: {e}")
-        return {"success": False, "erro": str(e)}
+        log.error(f"Failed to create auth URL: {e}")
+        return {"success": False, "error": str(e)}
 
 
 async def _save_antigravity_credential(
@@ -364,8 +364,8 @@ async def _save_antigravity_credential(
 
     if not email:
         _cleanup_auth_flow_server(state)
-        log.erro("Antigravity OAuth failed: unable to fetch account email")
-        return {"success": False, "erro": "Falha mendapatkan email conta, autentikasi falha"}
+        log.error("Antigravity OAuth failed: unable to fetch account email")
+        return {"success": False, "error": "Não foi possível obter o e-mail da conta; a autenticação falhou"}
 
     log.info("Antigravity mode: Fetching project_id and tier from API...")
     antigravity_url = await get_antigravity_api_url()
@@ -393,7 +393,7 @@ async def _save_antigravity_credential(
 
     try:
         default_state = {
-            "erro_codes": [],
+            "error_codes": [],
             "disabled": False,
             "last_success": time.time(),
             "tier": subscription_tier,
@@ -419,7 +419,7 @@ async def _save_antigravity_credential(
 def wait_for_callback_sync(state: str, timeout: int = 300) -> Optional[str]:
     """Wait synchronously for OAuth callback to complete"""
     if state not in auth_flows:
-        log.erro(f"Auth flow with state {state} not found")
+        log.error(f"Auth flow with state {state} not found")
         return None
 
     flow_data = auth_flows[state]
@@ -497,9 +497,9 @@ async def asyncio_complete_auth_flow(
                     log.info(f"Found pending auth flow: {state}")
 
         if not state or not flow_data:
-            log.erro(f"Auth flow not found: state={state}, flow_data exists={bool(flow_data)}")
+            log.error(f"Auth flow not found: state={state}, flow_data exists={bool(flow_data)}")
             log.debug(f"All flow_data: {list(auth_flows.keys())}")
-            return {"success": False, "erro": "Alur autentikasi tidak ditemukan, silakan klik tombol Dapatkan URL terlebih dahulu"}
+            return {"success": False, "error": "Fluxo de autenticação não encontrado. Inicie o fluxo pelo painel e tente novamente"}
 
         log.info(f"Auth flow selected: state={state}")
 
@@ -523,10 +523,10 @@ async def asyncio_complete_auth_flow(
                 flow_data = auth_flows[state]
 
         if not flow_data.get("code"):
-            log.erro(f"Timeout waiting for OAuth callback after {waited}s")
+            log.error(f"Timeout waiting for OAuth callback after {waited}s")
             return {
                 "success": False,
-                "erro": "Tempo esgotado aguardando o callback OAuth. Certifique-se de ter concluído a autenticação no navegador e visto a mensagem de sucesso.",
+                "error": "Tempo esgotado aguardando o callback OAuth. Conclua a autenticação no navegador e confira a mensagem de sucesso",
             }
 
         flow = flow_data["flow"]
@@ -544,12 +544,12 @@ async def asyncio_complete_auth_flow(
                 return await _save_antigravity_credential(credentials, state, flow_data)
 
             except Exception as e:
-                log.erro(f"Failed to obtain credentials: {e}")
-                return {"success": False, "erro": f"Falha mendapatkan kredensial: {str(e)}"}
+                log.error(f"Failed to obtain credentials: {e}")
+                return {"success": False, "error": f"Não foi possível obter as credenciais: {str(e)}"}
 
     except Exception as e:
-        log.erro(f"asyncio_complete_auth_flow failed: {e}")
-        return {"success": False, "erro": str(e)}
+        log.error(f"asyncio_complete_auth_flow failed: {e}")
+        return {"success": False, "error": str(e)}
 
 
 async def complete_auth_flow_from_callback_url(
@@ -563,7 +563,7 @@ async def complete_auth_flow_from_callback_url(
         query_params = parse_qs(parsed_url.query)
 
         if "state" not in query_params or "code" not in query_params:
-            return {"success": False, "erro": "URL callback tidak memiliki parameter yang diperlukan (state atau code)"}
+            return {"success": False, "error": "A URL de callback não contém os parâmetros obrigatórios (state ou code)"}
 
         state = query_params["state"][0]
         code = query_params["code"][0]
@@ -573,7 +573,7 @@ async def complete_auth_flow_from_callback_url(
         if state not in auth_flows:
             return {
                 "success": False,
-                "erro": f"Alur autentikasi tidak ditemukan, silakan mulai autentikasi terlebih dahulu (state: {state})",
+                "error": f"Fluxo de autenticação não encontrado. Inicie a autenticação antes de colar a URL de callback (state: {state})",
             }
 
         flow_data = auth_flows[state]
@@ -587,12 +587,12 @@ async def complete_auth_flow_from_callback_url(
             return await _save_antigravity_credential(credentials, state, flow_data)
 
         except Exception as e:
-            log.erro(f"Failed to obtain credentials from callback URL: {e}")
-            return {"success": False, "erro": f"Falha mendapatkan kredensial: {str(e)}"}
+            log.error(f"Failed to obtain credentials from callback URL: {e}")
+            return {"success": False, "error": f"Não foi possível obter as credenciais: {str(e)}"}
 
     except Exception as e:
-        log.erro(f"complete_auth_flow_from_callback_url failed: {e}")
-        return {"success": False, "erro": str(e)}
+        log.error(f"complete_auth_flow_from_callback_url failed: {e}")
+        return {"success": False, "error": str(e)}
 
 
 def async_shutdown_server(server, port):
@@ -625,7 +625,7 @@ def async_shutdown_server(server, port):
             log.info(f"OAuth callback server shut down (port: {port})")
 
         except Exception as e:
-            log.debug(f"Erro shutting down server: {e}")
+            log.debug(f"Error shutting down server: {e}")
 
     shutdown_thread = threading.Thread(target=shutdown_server_async, daemon=True)
     shutdown_thread.start()

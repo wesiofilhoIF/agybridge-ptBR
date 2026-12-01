@@ -28,18 +28,18 @@ export default function Credentials({ onNavigateTab }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState("all");
-  const [erroCodeFilter, setErroCodeFilter] = useState("all");
+  const [errorCodeFilter, setErrorCodeFilter] = useState("all");
   const [cooldownFilter, setCooldownFilter] = useState("all");
   const [tierFilter, setTierFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
   const [message, setMessage] = useState(null);
-  const [erroModal, setErroModal] = useState(null);
+  const [errorModal, setErrorModal] = useState(null);
   const [busyFiles, setBusyFiles] = useState(new Set());
   const [now, setNow] = useState(Date.now() / 1000);
-  // Status modal cota
+  // Status modal kuota
   const [quotaModal, setQuotaModal] = useState(null); // { email }
-  const [quotaCache, setQuotaCache] = useState({}); // Cache cota { email: { claude, gemini } | { erro } }
+  const [quotaCache, setQuotaCache] = useState({}); // Cache kuota { email: { claude, gemini } | { error } }
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() / 1000), 1000);
@@ -55,7 +55,7 @@ export default function Credentials({ onNavigateTab }) {
           offset,
           limit: pageSize,
           status_filter: statusFilter,
-          erro_code_filter: erroCodeFilter,
+          error_code_filter: errorCodeFilter,
           cooldown_filter: cooldownFilter,
           tier_filter: tierFilter,
         },
@@ -65,18 +65,18 @@ export default function Credentials({ onNavigateTab }) {
       setStats(res.data.stats || { total: 0, normal: 0, disabled: 0 });
       setSelected(new Set());
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao carregar credenciais");
+      showMessage("error", err.response?.data?.detail || "Falha ao carregar credenciais");
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, statusFilter, erroCodeFilter, cooldownFilter, tierFilter]);
+  }, [page, pageSize, statusFilter, errorCodeFilter, cooldownFilter, tierFilter]);
 
   useEffect(() => {
     fetchCreds();
   }, [fetchCreds]);
 
   const showMessage = useCallback((type, text, title) => {
-    setMessage({ type, text, title: title || (type === "success" ? "Sucesso" : type === "erro" ? "Falha" : "Informação") });
+    setMessage({ type, text, title: title || (type === "success" ? "Sucesso" : type === "error" ? "Erro" : "Informação") });
   }, []);
 
   const setBusy = (email, busy) => {
@@ -95,7 +95,7 @@ export default function Credentials({ onNavigateTab }) {
       showMessage("success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao executar ação");
+      showMessage("error", err.response?.data?.detail || "Falha ao executar a ação");
     } finally {
       setBusy(email, false);
     }
@@ -109,10 +109,10 @@ export default function Credentials({ onNavigateTab }) {
         action,
         emails: Array.from(selected),
       });
-      showMessage(res.data.erros?.length ? "erro" : "success", res.data.message);
+      showMessage(res.data.errors?.length ? "error" : "success", res.data.message);
       fetchCreds();
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao executar ação em massa");
+      showMessage("error", err.response?.data?.detail || "Falha ao executar a ação em lote");
     } finally {
       setBusy("__batch__", false);
     }
@@ -126,17 +126,17 @@ export default function Credentials({ onNavigateTab }) {
         showMessage(
           "success",
           `Project ID: ${res.data.project_id}, Tier: ${res.data.subscription_tier}`,
-          `Verifikasi Sucesso: ${email}`
+          `Verificação concluída: ${email}`
         );
       } else {
-        showMessage("erro", res.data.message || res.data.erro || "Verificação falhou", `Verificação Falhou: ${email}`);
+        showMessage("error", res.data.message || res.data.error || "Falha na verificação", `Verificação falhou: ${email}`);
       }
       fetchCreds();
     } catch (err) {
       showMessage(
-        "erro",
-        err.response?.data?.detail || err.response?.data?.erro || err.response?.data?.message || "Verifikasi falha",
-        `Verificação Falhou: ${email}`
+        "error",
+        err.response?.data?.detail || err.response?.data?.error || err.response?.data?.message || "Falha na verificação",
+        `Verificação falhou: ${email}`
       );
     } finally {
       setBusy(email, false);
@@ -149,18 +149,18 @@ export default function Credentials({ onNavigateTab }) {
       const res = await api.post(`/creds/test/${encodeURIComponent(email)}`);
       showMessage(
         "success",
-        res.data.message || (res.status === 429 ? "Credencial atingiu limite de taxa (429), mas ainda é válida" : "Credencial funcionando normalmente"),
-        `Uji Coba Sucesso: ${email}`
+        res.data.message || (res.status === 429 ? "A credencial atingiu o limite de requisições (429), mas ainda é válida" : "A credencial está funcionando normalmente"),
+        `Teste concluído: ${email}`
       );
       fetchCreds();
     } catch (err) {
       const data = err.response?.data || {};
       const status = err.response?.status;
-      const upstreamErro = data.erro || data.detail || data.message || "Uji coba falha";
+      const upstreamError = data.error || data.detail || data.message || "Falha no teste";
       showMessage(
-        status === 429 ? "info" : "erro",
-        `HTTP ${status}\n${upstreamErro}`,
-        `Teste Falhou: ${email}`
+        status === 429 ? "info" : "error",
+        `HTTP ${status}\n${upstreamError}`,
+        `Teste falhou: ${email}`
       );
       fetchCreds();
     } finally {
@@ -177,12 +177,12 @@ export default function Credentials({ onNavigateTab }) {
         const aggregated = aggregateQuota(res.data.quotaGroups || []);
         setQuotaCache((prev) => ({ ...prev, [email]: aggregated }));
       } else {
-        setQuotaCache((prev) => ({ ...prev, [email]: { erro: res.data.erro || "Falha ao obter dados de cota" } }));
+        setQuotaCache((prev) => ({ ...prev, [email]: { error: res.data.error || "Falha ao obter os dados de cota" } }));
       }
     } catch (err) {
       setQuotaCache((prev) => ({
         ...prev,
-        [email]: { erro: err.response?.data?.detail || err.response?.data?.erro || "Falha ao obter dados de cota" },
+        [email]: { error: err.response?.data?.detail || err.response?.data?.error || "Falha ao obter os dados de cota" },
       }));
     } finally {
       setBusy(email, false);
@@ -214,7 +214,7 @@ export default function Credentials({ onNavigateTab }) {
         target.remaining += Math.round(minPct * 10) / 10;
         if (!target.resetTime && minResetTime) {
           try {
-            target.resetTime = new Date(minResetTime).toLocaleString("id-ID");
+            target.resetTime = new Date(minResetTime).toLocaleString("pt-BR");
           } catch {
             target.resetTime = minResetTime;
           }
@@ -248,9 +248,9 @@ export default function Credentials({ onNavigateTab }) {
       a.download = `${email}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showMessage("success", `Credencial ${email}.json baixada com sucesso`);
+      showMessage("success", `A credencial ${email}.json foi baixada`);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao exportar credenciais");
+      showMessage("error", err.response?.data?.detail || "Falha ao exportar credencial");
     }
   };
 
@@ -267,18 +267,18 @@ export default function Credentials({ onNavigateTab }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao baixar arquivo");
+      showMessage("error", err.response?.data?.detail || "Falha ao baixar o arquivo compactado");
     } finally {
       setBusy("__batch__", false);
     }
   };
 
-  const openErros = async (email) => {
+  const openErrors = async (email) => {
     try {
-      const res = await api.get(`/creds/erros/${encodeURIComponent(email)}`);
-      setErroModal(res.data);
+      const res = await api.get(`/creds/errors/${encodeURIComponent(email)}`);
+      setErrorModal(res.data);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha ao carregar detalhes");
+      showMessage("error", err.response?.data?.detail || "Falha ao carregar os detalhes do erro");
     }
   };
 
@@ -300,7 +300,7 @@ export default function Credentials({ onNavigateTab }) {
 
   const formatTime = (ts) => {
     if (!ts) return "-";
-    return new Date(ts * 1000).toLocaleString("id-ID");
+    return new Date(ts * 1000).toLocaleString("pt-BR");
   };
 
   const getCooldownText = (cooldowns) => {
@@ -313,7 +313,7 @@ export default function Credentials({ onNavigateTab }) {
     const h = Math.floor(remain / 3600);
     const m = Math.floor((remain % 3600) / 60);
     const s = Math.floor(remain % 60);
-    return h > 0 ? `${h}j ${m}m` : m > 0 ? `${m}m ${s}d` : `${s}d`;
+    return h > 0 ? `${h}h ${m}min` : m > 0 ? `${m}min ${s}s` : `${s}s`;
   };
 
   const tierStyle = (tier) =>
@@ -340,15 +340,15 @@ export default function Credentials({ onNavigateTab }) {
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <div className="bg-dark-800 border border-dark-600 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-white">{stats.total}</div>
-          <div className="text-xs text-gray-500 mt-0.5">Total de Contas</div>
+          <div className="text-xs text-gray-500 mt-0.5">Total de contas</div>
         </div>
         <div className="bg-emerald-900/20 border border-emerald-700/30 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-emerald-400">{stats.normal}</div>
-          <div className="text-xs text-gray-500 mt-0.5">Aktif</div>
+          <div className="text-xs text-gray-500 mt-0.5">Ativas</div>
         </div>
         <div className="bg-red-900/20 border border-red-700/30 rounded-xl p-3 sm:p-4 text-center">
           <div className="text-xl sm:text-2xl font-bold text-red-400">{stats.disabled}</div>
-          <div className="text-xs text-gray-500 mt-0.5">Nonaktif</div>
+          <div className="text-xs text-gray-500 mt-0.5">Desativadas</div>
         </div>
       </div>
 
@@ -361,7 +361,7 @@ export default function Credentials({ onNavigateTab }) {
               className="btn btn-primary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5 shadow-md shadow-purple-600/20"
             >
               <Plus size={15} />
-              Adicionar Conta (Google OAuth)
+              Adicionar conta (Google OAuth)
             </button>
           )}
           <button
@@ -370,7 +370,7 @@ export default function Credentials({ onNavigateTab }) {
             className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-            Segarkan Status
+            Atualizar status
           </button>
           <button
             onClick={downloadAll}
@@ -378,7 +378,7 @@ export default function Credentials({ onNavigateTab }) {
             className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5"
           >
             <Download size={15} />
-            Ekspor Semua (ZIP)
+            Exportar todas (ZIP)
           </button>
         </div>
 
@@ -388,12 +388,12 @@ export default function Credentials({ onNavigateTab }) {
             className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5 text-purple-300 border-purple-500/30 hover:border-purple-500/60"
           >
             <Rocket size={14} className="text-purple-400" />
-            Preset Coding Agent
+            Presets para agentes de programação
           </button>
         )}
       </div>
 
-      {/* Filtro de Credenciais */}
+      {/* Filter Kredensial */}
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 text-sm">
         <Select
           value={statusFilter}
@@ -403,21 +403,21 @@ export default function Credentials({ onNavigateTab }) {
           }}
           className="w-full sm:w-36"
           options={[
-            { value: "all", label: "Status: Semua" },
-            { value: "enabled", label: "Hanya Aktif" },
-            { value: "disabled", label: "Hanya Nonaktif" },
+            { value: "all", label: "Status: todos" },
+            { value: "enabled", label: "Somente ativas" },
+            { value: "disabled", label: "Somente desativadas" },
           ]}
         />
         <Select
-          value={erroCodeFilter}
+          value={errorCodeFilter}
           onChange={(v) => {
-            setErroCodeFilter(v);
+            setErrorCodeFilter(v);
             setPage(1);
           }}
           className="w-full sm:w-36"
           options={[
-            { value: "all", label: "Erro: Semua" },
-            { value: "none", label: "Tanpa Erro" },
+            { value: "all", label: "Erro: todos" },
+            { value: "none", label: "Sem erro" },
             { value: "400", label: "HTTP 400" },
             { value: "403", label: "HTTP 403" },
             { value: "429", label: "HTTP 429" },
@@ -432,9 +432,9 @@ export default function Credentials({ onNavigateTab }) {
           }}
           className="w-full sm:w-36"
           options={[
-            { value: "all", label: "Cooldown: Semua" },
-            { value: "in_cooldown", label: "Sedang CD" },
-            { value: "no_cooldown", label: "Tanpa CD" },
+            { value: "all", label: "Período de espera: todos" },
+            { value: "in_cooldown", label: "Em período de espera" },
+            { value: "no_cooldown", label: "Sem período de espera" },
           ]}
         />
         <Select
@@ -445,8 +445,8 @@ export default function Credentials({ onNavigateTab }) {
           }}
           className="w-full sm:w-32"
           options={[
-            { value: "all", label: "Tier: Semua" },
-            { value: "free", label: "Free" },
+            { value: "all", label: "Plano: todos" },
+            { value: "free", label: "Gratuito" },
             { value: "pro", label: "Pro" },
             { value: "ultra", label: "Ultra" },
           ]}
@@ -460,7 +460,7 @@ export default function Credentials({ onNavigateTab }) {
           className="w-full sm:w-32"
           options={[20, 50, 100, 200, 500, 1000].map((n) => ({
             value: n,
-            label: `${n} baris`,
+            label: `${n} linhas`,
           }))}
         />
       </div>
@@ -475,48 +475,48 @@ export default function Credentials({ onNavigateTab }) {
               onChange={toggleSelectAll}
               className="accent-purple-600 w-4 h-4"
             />
-            Pilih Semua
+            Selecionar todas
           </label>
-          <span className="text-gray-500 text-xs">{selected.size} conta selecionada</span>
+          <span className="text-gray-500 text-xs">{selected.size} contas selecionadas</span>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => doBatchAction("enable")}
               disabled={selected.size === 0 || busyFiles.has("__batch__")}
               className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Aktifkan Terpilih
+              Ativar selecionadas
             </button>
             <button
               onClick={() => doBatchAction("disable")}
               disabled={selected.size === 0 || busyFiles.has("__batch__")}
               className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Nonaktifkan Terpilih
+              Desativar selecionadas
             </button>
             <button
               onClick={() => doBatchAction("delete")}
               disabled={selected.size === 0 || busyFiles.has("__batch__")}
               className="btn btn-danger text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Excluir Terpilih
+              Excluir selecionadas
             </button>
           </div>
         </div>
       </div>
 
-      {/* Lista de Cards de Credenciais */}
+      {/* Daftar Kartu Kredensial */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="animate-spin text-purple-500" size={28} />
         </div>
       ) : items.length === 0 ? (
         <div className="card text-center py-12 text-gray-500 text-sm">
-          Nenhuma credencial salva. Por favor, conecte a conta pela aba Autenticação OAuth ou Importação em Massa.
+          Ainda não há credenciais salvas. Conecte uma conta pela aba Autenticação OAuth ou use a importação em lote.
         </div>
       ) : (
         <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
           {items.map((cred) => {
-            const cooldownText = getCooldownText(cred.modelo_cooldowns);
+            const cooldownText = getCooldownText(cred.model_cooldowns);
             const busy = busyFiles.has(cred.email);
             return (
               <div
@@ -545,11 +545,11 @@ export default function Credentials({ onNavigateTab }) {
                       </span>
                       {cred.disabled ? (
                         <span className="text-red-400 text-xs flex items-center gap-1">
-                          <Ban size={12} /> Nonaktif
+                          <Ban size={12} /> Desativada
                         </span>
                       ) : (
                         <span className="text-emerald-400 text-xs flex items-center gap-1">
-                          <CheckCircle size={12} /> Aktif
+                          <CheckCircle size={12} /> Ativa
                         </span>
                       )}
                     </div>
@@ -561,20 +561,20 @@ export default function Credentials({ onNavigateTab }) {
                   <div className="flex items-center justify-between gap-2">
                     {cooldownText ? (
                       <span className="text-cyan-400 flex items-center gap-1">
-                        <Snowflake size={12} /> CD {cooldownText}
+                        <Snowflake size={12} /> Em espera: {cooldownText}
                       </span>
                     ) : (
                       <span className="text-gray-600 flex items-center gap-1">
-                        <Clock size={12} /> Siap
+                        <Clock size={12} /> Pronta
                       </span>
                     )}
-                    {cred.erro_codes?.length ? (
+                    {cred.error_codes?.length ? (
                       <button
-                        onClick={() => openErros(cred.email)}
+                        onClick={() => openErrors(cred.email)}
                         className="text-red-400 hover:text-red-300 flex items-center gap-1"
                       >
                         <AlertCircle size={12} />
-                        Err: {cred.erro_codes.join(", ")}
+                        Erro: {cred.error_codes.join(", ")}
                       </button>
                     ) : (
                       <span className="text-gray-600 flex items-center gap-1">
@@ -585,7 +585,7 @@ export default function Credentials({ onNavigateTab }) {
                   <div className="flex items-center gap-1 text-gray-500">
                     <Clock size={12} className="flex-shrink-0" />
                     <span className="truncate" title={formatTime(cred.last_success)}>
-                      Terakhir sukses: {formatTime(cred.last_success)}
+                      Último sucesso: {formatTime(cred.last_success)}
                     </span>
                   </div>
                 </div>
@@ -601,31 +601,31 @@ export default function Credentials({ onNavigateTab }) {
                       <button
                         onClick={() => verifyProject(cred.email)}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1"
-                        title="Verifikasi Project ID & Tier (Mengatasi erro 403)"
+                        title="Verificar ID do projeto e plano (corrige erros 403)"
                       >
-                        <Shield size={13} /> Cek
+                        <Shield size={13} /> Verificar
                       </button>
                       <button
                         onClick={() => testCredential(cred.email)}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1"
-                        title="Testar conexão da credencial"
+                        title="Testar a conexão da credencial"
                       >
-                        <Zap size={13} /> Uji
+                        <Zap size={13} /> Testar
                       </button>
                       <button
                         onClick={() => openQuotaModal(cred.email)}
                         disabled={cred.disabled}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1 disabled:opacity-40"
-                        title="Ver cota restante da conta"
+                        title="Ver o saldo de cota da conta"
                       >
                         <BarChart3 size={13} /> Cota
                       </button>
                       <button
                         onClick={() => exportCredential(cred.email)}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1"
-                        title="Ekspor berkas JSON"
+                        title="Exportar arquivo JSON"
                       >
-                        <Download size={13} /> Ekspor
+                        <Download size={13} /> Exportar
                       </button>
                       <button
                         onClick={() =>
@@ -638,7 +638,7 @@ export default function Credentials({ onNavigateTab }) {
                         }`}
                       >
                         {cred.disabled ? <CheckCircle size={13} /> : <Ban size={13} />}
-                        {cred.disabled ? "Aktifkan" : "Nonaktif"}
+                        {cred.disabled ? "Ativar" : "Desativar"}
                       </button>
                       <button
                         onClick={() => doAction(cred.email, "delete")}
@@ -660,7 +660,7 @@ export default function Credentials({ onNavigateTab }) {
       {total > pageSize && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-gray-500 text-xs sm:text-sm">
-            Total {total} credenciais, página {page} de {totalPages}
+            Total de {total} credenciais, página {page} de {totalPages}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -678,26 +678,26 @@ export default function Credentials({ onNavigateTab }) {
               disabled={page >= totalPages}
               className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
             >
-              Berikutnya
+              Próxima
             </button>
           </div>
         </div>
       )}
 
-      {/* Modal Cota */}
+      {/* Modal Kuota */}
       {quotaModal && (
         <Modal
           type="info"
-          title={`Status Cota Conta - ${quotaModal.email}`}
+          title={`Status da cota da conta - ${quotaModal.email}`}
           onClose={() => setQuotaModal(null)}
         >
           {busyFiles.has(quotaModal.email) ? (
             <div className="flex items-center justify-center py-6 text-gray-500">
               <RefreshCw size={16} className="animate-spin mr-2" />
-              Carregando dados de cota...
+              Carregando dados da cota...
             </div>
-          ) : quotaCache[quotaModal.email]?.erro ? (
-            <div className="text-center py-4 text-red-400">{quotaCache[quotaModal.email].erro}</div>
+          ) : quotaCache[quotaModal.email]?.error ? (
+            <div className="text-center py-4 text-red-400">{quotaCache[quotaModal.email].error}</div>
           ) : quotaCache[quotaModal.email] ? (
             <div className="space-y-3">
               {quotaCache[quotaModal.email].claude?.count > 0 && (
@@ -734,12 +734,12 @@ export default function Credentials({ onNavigateTab }) {
               )}
               {!quotaCache[quotaModal.email].claude?.count &&
                 !quotaCache[quotaModal.email].gemini?.count && (
-                  <div className="text-center py-3 text-gray-500">Dados de cota ainda não disponíveis</div>
+                  <div className="text-center py-3 text-gray-500">Dados de cota indisponíveis</div>
                 )}
               {(quotaCache[quotaModal.email].claude?.resetTime ||
                 quotaCache[quotaModal.email].gemini?.resetTime) && (
                 <div className="text-xs text-gray-500 text-right pt-1">
-                  Waktu Reset:{" "}
+                  Última redefinição:{" "}
                   {quotaCache[quotaModal.email].claude?.resetTime ||
                     quotaCache[quotaModal.email].gemini?.resetTime}
                 </div>
@@ -750,7 +750,7 @@ export default function Credentials({ onNavigateTab }) {
                 className="w-full text-xs text-gray-400 hover:text-white py-2 rounded-lg bg-dark-700 hover:bg-dark-600 flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <RefreshCw size={12} className={busyFiles.has(quotaModal.email) ? "animate-spin" : ""} />
-                Segarkan Cota
+                Atualizar cota
               </button>
             </div>
           ) : (
@@ -759,11 +759,11 @@ export default function Credentials({ onNavigateTab }) {
         </Modal>
       )}
 
-      {/* Modal Detail Erro */}
-      {erroModal && (
+      {/* Modal Detail Kesalahan */}
+      {errorModal && (
         <div
           className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
-          onClick={() => setErroModal(null)}
+          onClick={() => setErrorModal(null)}
         >
           <div
             className="bg-dark-900 border border-dark-600 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col"
@@ -772,10 +772,10 @@ export default function Credentials({ onNavigateTab }) {
             <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-dark-700">
               <h3 className="font-semibold flex items-center gap-2 text-sm sm:text-base break-all">
                 <AlertCircle size={16} className="text-red-400 flex-shrink-0" />
-                Detail Erro - {erroModal.email}
+                Detalhes do erro - {errorModal.email}
               </h3>
               <button
-                onClick={() => setErroModal(null)}
+                onClick={() => setErrorModal(null)}
                 className="text-gray-400 hover:text-white flex-shrink-0"
               >
                 ✕
@@ -783,35 +783,35 @@ export default function Credentials({ onNavigateTab }) {
             </div>
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               <div>
-                <div className="text-sm text-gray-400 mb-1">Kode Status Erro</div>
+                <div className="text-sm text-gray-400 mb-1">Códigos de status de erro</div>
                 <div className="text-red-400 text-sm">
-                  {(erroModal.erro_codes || []).join(", ") || "Tidak ada"}
+                  {(errorModal.error_codes || []).join(", ") || "Nenhum"}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-400 mb-1">Pesan Erro</div>
+                <div className="text-sm text-gray-400 mb-1">Mensagens de erro</div>
                 <pre className="bg-dark-800 border border-dark-600 rounded-lg p-3 sm:p-4 text-xs text-gray-300 overflow-auto max-h-56 whitespace-pre-wrap">
-                  {JSON.stringify(erroModal.erro_messages, null, 2)}
+                  {JSON.stringify(errorModal.error_messages, null, 2)}
                 </pre>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => {
-                    verifyProject(erroModal.email);
-                    setErroModal(null);
+                    verifyProject(errorModal.email);
+                    setErrorModal(null);
                   }}
                   className="btn btn-primary text-sm"
                 >
-                  Perbaiki (Sinkronisasi Project ID)
+                  Corrigir (sincronizar ID do projeto)
                 </button>
                 <button
                   onClick={() => {
-                    testCredential(erroModal.email);
-                    setErroModal(null);
+                    testCredential(errorModal.email);
+                    setErrorModal(null);
                   }}
                   className="btn btn-secondary text-sm"
                 >
-                  Testar Credencial
+                  Testar credencial
                 </button>
               </div>
             </div>

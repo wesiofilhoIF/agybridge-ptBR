@@ -6,12 +6,12 @@ import api from "../api";
 export default function Login({ onSuccess }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [erro, setErro] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErro("");
+    setError("");
     setLoading(true);
 
     try {
@@ -19,7 +19,7 @@ export default function Login({ onSuccess }) {
       localStorage.setItem("panelToken", res.data.token);
       onSuccess();
     } catch (err) {
-      setErro(err.response?.data?.detail || "Falha entrar");
+      setError(err.response?.data?.detail || "Falha ao entrar");
     } finally {
       setLoading(false);
     }
@@ -34,16 +34,16 @@ export default function Login({ onSuccess }) {
             <Logo size={36} />
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight">AGYBridge</h1>
-          <p className="text-gray-400 mt-2 text-sm">Panel Kontrol Proksi API Antigravity</p>
+          <p className="text-gray-400 mt-2 text-sm">Painel de controle da API proxy Antigravity</p>
         </div>
 
         {/* Kartu Login */}
         <div className="card">
-          <h2 className="text-xl font-semibold mb-6 text-center">Entrar ke Panel Kontrol</h2>
+          <h2 className="text-xl font-semibold mb-6 text-center">Entrar no painel de controle</h2>
 
-          {erro && (
+          {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg mb-4">
-              {erro}
+              {error}
             </div>
           )}
 
@@ -58,13 +58,14 @@ export default function Login({ onSuccess }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-white placeholder-gray-500 pr-12"
-                  placeholder="Entrarkan kata sandi panel kontrol"
+                  placeholder="Digite a senha do painel de controle"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>

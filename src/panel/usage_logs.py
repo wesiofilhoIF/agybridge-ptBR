@@ -29,7 +29,7 @@ async def get_usage_logs(
     limit: int = 50,
     start_timestamp: Optional[float] = None,
     end_timestamp: Optional[float] = None,
-    modelo_name: str = "",
+    model_name: str = "",
     credential_email: str = "",
     api_format: str = "",
     status: str = "all",
@@ -39,9 +39,9 @@ async def get_usage_logs(
     """Paginated query of usage logs (ordered newest to oldest)."""
     try:
         if limit < 1 or limit > 1000:
-            raise HTTPException(status_code=400, detail="limit harus antara 1-1000")
+            raise HTTPException(status_code=400, detail="limit deve estar entre 1 e 1000")
         if offset < 0:
-            raise HTTPException(status_code=400, detail="offset tidak boleh negatif")
+            raise HTTPException(status_code=400, detail="offset não pode ser negativo")
 
         database = await get_database()
         items, total = await database.query_usage_logs(
@@ -49,7 +49,7 @@ async def get_usage_logs(
             limit=limit,
             start_timestamp=start_timestamp,
             end_timestamp=end_timestamp,
-            modelo_name=modelo_name.strip(),
+            model_name=model_name.strip(),
             credential_email=credential_email.strip(),
             api_format=api_format.strip(),
             status=status,
@@ -60,7 +60,7 @@ async def get_usage_logs(
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Failed to query usage logs: {e}")
+        log.error(f"Failed to query usage logs: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -79,7 +79,7 @@ async def get_usage_stats(
         )
         return JSONResponse(content=stats)
     except Exception as e:
-        log.erro(f"Failed to query usage stats: {e}")
+        log.error(f"Failed to query usage stats: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -91,12 +91,12 @@ async def clear_logs(
     """Clean logs older than N days and return deleted count."""
     try:
         if days < 0:
-            raise HTTPException(status_code=400, detail="Jumlah hari tidak boleh bernilai negatif")
+            raise HTTPException(status_code=400, detail="O número de dias não pode ser negativo")
         if days == 0:
             deleted = await clear_usage_logs(0)
             files_deleted = await asyncio.to_thread(clear_request_body_logs)
             return JSONResponse(content={
-                "message": "Seluruh log sucesso dibersihkan",
+                "message": "Todos os registros foram limpos",
                 "deleted": deleted,
                 "files_deleted": files_deleted,
             })
@@ -105,14 +105,14 @@ async def clear_logs(
             clear_request_body_logs, time.time() - days * 86400
         )
         return JSONResponse(content={
-            "message": f"Log sebelum {days} hari yang lalu sucesso dibersihkan",
+            "message": f"Registros anteriores aos últimos {days} dias foram limpos",
             "deleted": deleted,
             "files_deleted": files_deleted,
         })
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha membersihkan log: {e}")
+        log.error(f"Gagal membersihkan log: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -132,12 +132,12 @@ async def truncate_logs(token: str = Depends(verify_panel_token)):
         files_deleted = await asyncio.to_thread(clear_request_body_logs)
 
         return JSONResponse(content={
-            "message": "Seluruh log sucesso excluído (tabel diinisialisasi ulang)",
+            "message": "Todos os registros foram excluídos (a tabela foi recriada)",
             "deleted": total,
             "files_deleted": files_deleted,
         })
     except Exception as e:
-        log.erro(f"Falha mengosongkan log: {e}")
+        log.error(f"Gagal mengosongkan log: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -150,12 +150,12 @@ async def get_request_body_log(
     try:
         data = await asyncio.to_thread(read_request_body_log, path)
         if data is None:
-            raise HTTPException(status_code=404, detail="Berkas log detail tidak ditemukan atau telah dibersihkan")
+            raise HTTPException(status_code=404, detail="Arquivo de registro detalhado não encontrado ou já removido")
         return JSONResponse(content=data)
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha membaca log payload: {e}")
+        log.error(f"Gagal membaca log payload: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

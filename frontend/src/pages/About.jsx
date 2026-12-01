@@ -5,9 +5,9 @@ import { getBasePath } from "../basePath.js";
 export default function About({ version, onCheckUpdate, checkingUpdate }) {
   const apiBase = `${window.location.origin}${getBasePath()}`;
   const apiEndpoints = [
-    { label: "Format OpenAI", value: `${apiBase}v1/chat/completions` },
-    { label: "Format Gemini", value: `${apiBase}v1beta/modelos` },
-    { label: "Format Claude", value: `${apiBase}v1/messages` },
+    { label: "Formato OpenAI", value: `${apiBase}v1/chat/completions` },
+    { label: "Formato Gemini", value: `${apiBase}v1beta/models` },
+    { label: "Formato Claude", value: `${apiBase}v1/messages` },
   ];
 
   const copyText = (text) => {
@@ -37,7 +37,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
         </div>
       </div>
 
-      {/* Ringkasan Proyek */}
+      {/* Visão geral do projeto */}
       <div className="card">
         <div className="flex items-center gap-3 mb-4">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-purple-600/15 border border-purple-500/20 shadow-md">
@@ -46,14 +46,15 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
           <div>
             <h2 className="text-2xl font-bold text-white tracking-tight">AGYBridge</h2>
             <p className="text-gray-400 text-sm">
-              {version?.version ? `Versi: ${version.version}` : "Layanan Proksi Gateway API"}
+              {version?.version ? `Versão: ${version.version}` : "Serviço de proxy de API"}
             </p>
           </div>
         </div>
         <p className="text-gray-400 text-sm leading-relaxed">
-          Gateway proxy de alto desempenho para conectar o Google Antigravity às interfaces padrão OpenAI,
-          Gemini e Anthropic Claude. Sistema de gerenciamento multi-conta, rotação automática de carga,
-          prevenção de limite de taxa (cooldown de rate-limit) e monitoramento de cota em tempo real.
+          Proxy de alto desempenho que conecta o Google Antigravity às interfaces padrão da OpenAI,
+          Gemini e Anthropic Claude. Conta com gerenciamento de múltiplas contas, balanceamento de carga
+          automático, proteção contra limites de requisição com período de espera e monitoramento do uso
+          da cota em tempo real.
         </p>
         <div className="flex flex-wrap items-center gap-4 mt-4">
           <button
@@ -66,7 +67,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
             ) : (
               <RefreshCw size={14} />
             )}
-            {checkingUpdate ? "Memeriksa..." : "Periksa Pembaruan"}
+            {checkingUpdate ? "Verificando..." : "Verificar atualizações"}
           </button>
           {version?.check_update && version?.has_update && (
             <span className="text-emerald-400 text-sm flex items-center gap-1.5">
@@ -77,75 +78,75 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
           {version?.check_update && version?.has_update === false && (
             <span className="text-gray-400 text-sm flex items-center gap-1.5">
               <Info size={14} />
-              Sistema usa a versão mais recente
+              O sistema está atualizado
             </span>
           )}
         </div>
       </div>
 
-      {/* Fitur Utama */}
+      {/* Principais recursos */}
       <div className="card">
-        <h3 className="text-lg font-semibold text-blue-400 mb-4">✨ Fitur Unggulan</h3>
+        <h3 className="text-lg font-semibold text-blue-400 mb-4">✨ Recursos em destaque</h3>
         <div className="grid md:grid-cols-2 gap-4 text-sm">
           <div className="space-y-3">
             <div className="text-gray-300">
               <span className="text-amber-400">⚡</span>{" "}
-              <strong>Kompatibilitas Multi-Format:</strong> Suporta os formatos OpenAI, Gemini e Claude.
+              <strong>Compatibilidade com vários formatos:</strong> compatível com os formatos da OpenAI, Gemini e Claude.
             </div>
             <div className="text-gray-300">
               <span className="text-cyan-400">🔄</span>{" "}
-              <strong>Rotação inteligente:</strong> Balanceamento automático de carga com isolamento de conta atingida por limite.
+              <strong>Rotação inteligente:</strong> balanceamento automático de carga com isolamento de contas que atingem o limite.
             </div>
             <div className="text-gray-300">
               <span className="text-emerald-400">🛡️</span>{" "}
-              <strong>Proteção automática:</strong> Detecta erros críticos e desativa credenciais com problema.
+              <strong>Proteção automática:</strong> detecta erros críticos e desativa credenciais com problemas.
             </div>
             <div className="text-gray-300">
               <span className="text-purple-400">❄️</span>{" "}
-              <strong>Cooldown Tingkat Modeloo:</strong> Trata erro 429 de forma independente por família de modelo.
+              <strong>Período de espera por modelo:</strong> trata erros 429 separadamente para cada família de modelos.
             </div>
           </div>
           <div className="space-y-3">
             <div className="text-gray-300">
               <span className="text-red-400">✂️</span>{" "}
-              <strong>Anti-Pemotongan Respons:</strong> Evita que o texto seja cortado no meio em respostas longas.
+              <strong>Proteção contra respostas truncadas:</strong> evita que respostas longas sejam interrompidas no meio.
             </div>
             <div className="text-gray-300">
               <span className="text-emerald-400">📊</span>{" "}
-              <strong>Log & Metrik Real-time:</strong> Rastreamento de tokens, latência e histórico completo de chamadas de API.
+              <strong>Registros e métricas em tempo real:</strong> acompanhamento de tokens, latência e histórico completo de chamadas à API.
             </div>
             <div className="text-gray-300">
               <span className="text-gray-400">📱</span>{" "}
-              <strong>Desain Responsif:</strong> Exibição otimizada em desktop e dispositivos móveis.
+              <strong>Design responsivo:</strong> visualização otimizada para computadores e dispositivos móveis.
             </div>
           </div>
         </div>
       </div>
 
-      {/* Informação Sistem */}
+      {/* Informações do sistema */}
       {version && (
         <div className="card">
-          <h3 className="text-base font-semibold text-gray-300 mb-3">Informação Sistem</h3>
+          <h3 className="text-base font-semibold text-gray-300 mb-3">Informações do sistema</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="text-gray-500">
-              Versi Saat Ini: <span className="text-gray-300">{version.version || "-"}</span>
+              Versão atual: <span className="text-gray-300">{version.version || "-"}</span>
             </div>
             <div className="text-gray-500">
-              Commit Hash: <span className="text-gray-300">{version.full_hash || "-"}</span>
+              Hash do commit: <span className="text-gray-300">{version.full_hash || "-"}</span>
             </div>
             <div className="text-gray-500">
-              Status Build: <span className="text-gray-300">{version.message || "-"}</span>
+              Status da compilação: <span className="text-gray-300">{version.message || "-"}</span>
             </div>
             <div className="text-gray-500">
-              Tanggal Rilis: <span className="text-gray-300">{version.date || "-"}</span>
+              Data de lançamento: <span className="text-gray-300">{version.date || "-"}</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Catatan Atribusi Kecil */}
+      {/* Atribuição */}
       <div className="text-center text-xs text-gray-500/80 pt-2 pb-4">
-        <span>AGYBridge • Fork de </span>
+        <span>AGYBridge • derivado de </span>
         <a
           href="https://github.com/su-kaka/agy2api"
           target="_blank"
@@ -154,7 +155,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
         >
           agy2api <ExternalLink size={10} />
         </a>
-        <span> com modernização e melhoria de desempenho • Licença MIT</span>
+        <span> com modernizações e melhorias de desempenho • Licença MIT</span>
       </div>
     </div>
   );

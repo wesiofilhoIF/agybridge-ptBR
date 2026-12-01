@@ -17,20 +17,20 @@ from config import get_anti_truncation_max_attempts, get_api_password
 from log import log
 
 from src.utils import (
-    get_base_modelo_from_feature_modelo,
-    resolve_upstream_modelo,
-    is_anti_truncation_modelo,
+    get_base_model_from_feature_model,
+    resolve_upstream_model,
+    is_anti_truncation_model,
     authenticate_bearer,
 )
 
 from src.router.hi_check import is_health_check_request, create_health_check_response
 from src.router.stream_passthrough import (
-    build_streaming_response_or_erro,
+    build_streaming_response_or_error,
     prepend_async_item,
     read_first_async_item,
 )
 
-from src.modelos import ClaudeRequest, modelo_to_dict
+from src.models import ClaudeRequest, model_to_dict
 from src.token_estimator import estimate_input_tokens
 from src.api.antigravity import non_stream_request, stream_request
 from src.converter.anthropic2gemini import (
@@ -56,35 +56,35 @@ async def messages(
     """
     Handle Anthropic/Claude format messages requests (streaming and non-streaming).
     """
-    log.debug(f"[ANTIGRAVITY-ANTHROPIC] Request for modelo: {claude_request.modelo}")
+    log.debug(f"[ANTIGRAVITY-ANTHROPIC] Request for model: {claude_request.model}")
 
-    normalized_dict = modelo_to_dict(claude_request)
+    normalized_dict = model_to_dict(claude_request)
 
     if is_health_check_request(normalized_dict, format="anthropic"):
         response = create_health_check_response(format="anthropic")
         return JSONResponse(content=response)
 
-    use_anti_truncation = is_anti_truncation_modelo(claude_request.modelo)
-    real_modelo = resolve_upstream_modelo(claude_request.modelo)
+    use_anti_truncation = is_anti_truncation_model(claude_request.model)
+    real_model = resolve_upstream_model(claude_request.model)
     is_streaming = claude_request.stream
 
     if use_anti_truncation and not is_streaming:
         log.warning("Anti-truncation is only effective during streaming, ignoring for non-streaming request")
 
-    normalized_dict["modelo"] = real_modelo
+    normalized_dict["model"] = real_model
     gemini_dict = await anthropic_to_gemini_request(normalized_dict)
-    gemini_dict["modelo"] = real_modelo
+    gemini_dict["model"] = real_model
     gemini_dict = await normalize_antigravity_request(gemini_dict)
 
     api_request = {
-        "modelo": gemini_dict.pop("modelo"),
+        "model": gemini_dict.pop("model"),
         "request": gemini_dict
     }
 
     log_ctx = {
         "api_format": "anthropic",
         "client_ip": request.client.host if request.client else "",
-        "client_modelo": claude_request.modelo,
+        "client_model": claude_request.model,
     }
 
     # Non-streaming request
@@ -102,12 +102,12 @@ async def messages(
         try:
             gemini_response = json.loads(response_body)
         except Exception as e:
-            log.erro(f"Failed to parse Gemini response: {e}")
+            log.error(f"Failed to parse Gemini response: {e}")
             raise HTTPException(status_code=500, detail="Response parsing failed")
 
         anthropic_response = gemini_to_anthropic_response(
             gemini_response,
-            real_modelo,
+            real_model,
             status_code
         )
 
@@ -155,7 +155,7 @@ async def messages(
 
         async for anthropic_chunk in gemini_stream_to_anthropic_stream(
             bytes_wrapper(),
-            real_modelo,
+            real_model,
             200
         ):
             if anthropic_chunk:
@@ -177,16 +177,16 @@ async def messages(
             async for chunk in prepend_async_item(first_chunk, stream_gen):
                 if isinstance(chunk, Response):
                     try:
-                        erro_content = chunk.body if isinstance(chunk.body, bytes) else (chunk.body or b'').encode('utf-8')
-                        gemini_erro = json.loads(erro_content.decode('utf-8'))
-                        anthropic_erro = gemini_to_anthropic_response(
-                            gemini_erro,
-                            real_modelo,
+                        error_content = chunk.body if isinstance(chunk.body, bytes) else (chunk.body or b'').encode('utf-8')
+                        gemini_error = json.loads(error_content.decode('utf-8'))
+                        anthropic_error = gemini_to_anthropic_response(
+                            gemini_error,
+                            real_model,
                             chunk.status_code
                         )
-                        yield f"data: {json.dumps(anthropic_erro)}\n\n".encode('utf-8')
+                        yield f"data: {json.dumps(anthropic_error)}\n\n".encode('utf-8')
                     except Exception:
-                        yield f"data: {json.dumps({'type': 'erro', 'erro': {'type': 'api_erro', 'message': 'Stream erro'}})}\n\n".encode('utf-8')
+                        yield f"data: {json.dumps({'type': 'error', 'error': {'type': 'api_error', 'message': 'Stream error'}})}\n\n".encode('utf-8')
                     yield b"data: [DONE]\n\n"
                     return
                 else:
@@ -197,7 +197,7 @@ async def messages(
 
         async for anthropic_chunk in gemini_stream_to_anthropic_stream(
             gemini_chunk_wrapper(),
-            real_modelo,
+            real_model,
             200
         ):
             if anthropic_chunk:
@@ -205,9 +205,9 @@ async def messages(
 
     if use_anti_truncation:
         log.info("Enabling streaming anti-truncation")
-        return await build_streaming_response_or_erro(anti_truncation_generator())
+        return await build_streaming_response_or_error(anti_truncation_generator())
     else:
-        return await build_streaming_response_or_erro(normal_stream_generator())
+        return await build_streaming_response_or_error(normal_stream_generator())
 
 
 @router.post("/v1/messages/count_tokens")
@@ -223,19 +223,19 @@ async def count_tokens(
     except Exception as e:
         return JSONResponse(
             status_code=400,
-            content={"type": "erro", "erro": {"type": "invalid_request_erro", "message": f"Invalid JSON payload: {str(e)}"}}
+            content={"type": "error", "error": {"type": "invalid_request_error", "message": f"Invalid JSON payload: {str(e)}"}}
         )
 
     if not isinstance(payload, dict):
         return JSONResponse(
             status_code=400,
-            content={"type": "erro", "erro": {"type": "invalid_request_erro", "message": "Request body must be a JSON object"}}
+            content={"type": "error", "error": {"type": "invalid_request_error", "message": "Request body must be a JSON object"}}
         )
 
-    if not payload.get("modelo") or not isinstance(payload.get("messages"), list):
+    if not payload.get("model") or not isinstance(payload.get("messages"), list):
         return JSONResponse(
             status_code=400,
-            content={"type": "erro", "erro": {"type": "invalid_request_erro", "message": "Missing required fields: modelo / messages"}}
+            content={"type": "error", "error": {"type": "invalid_request_error", "message": "Missing required fields: model / messages"}}
         )
 
     try:
@@ -258,7 +258,7 @@ async def count_tokens(
             thinking_summary = {"raw": str(thinking_value)}
 
     log_payload = {
-        "modelo": payload.get("modelo"),
+        "model": payload.get("model"),
         "messages_count": len(payload.get("messages", [])),
         "has_system": "system" in payload,
         "tools_count": len(payload.get("tools", [])) if "tools" in payload else 0,
@@ -273,8 +273,8 @@ async def count_tokens(
         input_tokens = estimate_input_tokens(payload)
         return JSONResponse(content={"input_tokens": input_tokens})
     except Exception as e:
-        log.erro(f"[ANTIGRAVITY-ANTHROPIC] Token estimation erro: {e}")
+        log.error(f"[ANTIGRAVITY-ANTHROPIC] Token estimation error: {e}")
         return JSONResponse(
             status_code=500,
-            content={"type": "erro", "erro": {"type": "api_erro", "message": f"Token estimation failed: {str(e)}"}}
+            content={"type": "error", "error": {"type": "api_error", "message": f"Token estimation failed: {str(e)}"}}
         )

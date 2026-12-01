@@ -1,7 +1,7 @@
 """
 Credential Management (Stateless functional encapsulation)
 Manages Antigravity credentials using email as unique primary key:
-load balancing, automatic token refresh, erro tracking, and modelo-level cooldown.
+load balancing, automatic token refresh, error tracking, and model-level cooldown.
 """
 
 import asyncio
@@ -25,7 +25,7 @@ def _reset_sticky() -> None:
 
 
 async def get_valid_credential(
-    modelo_name: Optional[str] = None,
+    model_name: Optional[str] = None,
     session_key: Optional[str] = None,
 ) -> Optional[Tuple[str, Dict[str, Any]]]:
     """
@@ -42,7 +42,7 @@ async def get_valid_credential(
         bound_email = await session_cache.get_session_binding(session_key)
         if bound_email:
             result = await database.get_available_credential_by_email(
-                bound_email, modelo_name=modelo_name
+                bound_email, model_name=model_name
             )
             if result:
                 log.debug(f"Session cache hit: {bound_email}")
@@ -57,7 +57,7 @@ async def get_valid_credential(
     # sticky mode: prioritize current sticky credential
     if mode == "sticky" and _sticky_email:
         result = await database.get_available_credential_by_email(
-            _sticky_email, modelo_name=modelo_name
+            _sticky_email, model_name=model_name
         )
         if result:
             final = await _validate_or_refresh(result[0], result[1])
@@ -68,11 +68,11 @@ async def get_valid_credential(
     # General random selection (random mode / cache miss / sticky rotation)
     max_retries = 3
     for attempt in range(max_retries):
-        result = await database.get_next_available_credential(modelo_name=modelo_name)
+        result = await database.get_next_available_credential(model_name=model_name)
 
         if not result:
             if attempt == 0:
-                log.warning(f"No available credentials (modelo_name={modelo_name})")
+                log.warning(f"No available credentials (model_name={model_name})")
             return None
 
         email, credential_data = result
@@ -91,7 +91,7 @@ async def get_valid_credential(
         await _after_picked(mode, email, session_key)
         return email, credential_data
 
-    log.erro(f"No available credentials after {max_retries} retries (modelo_name={modelo_name})")
+    log.error(f"No available credentials after {max_retries} retries (model_name={model_name})")
     return None
 
 
@@ -134,12 +134,12 @@ async def remove_credential(email: str) -> bool:
         log.info(f"Credential removed: {email}")
         return True
     except Exception as e:
-        log.erro(f"Erro removing credential {email}: {e}")
+        log.error(f"Error removing credential {email}: {e}")
         return False
 
 
 async def update_credential_state(email: str, state_updates: Dict[str, Any]) -> bool:
-    """Update credential fields (disabled/erro_codes/tier/project_id)."""
+    """Update credential fields (disabled/error_codes/tier/project_id)."""
     database = await get_database()
     try:
         success = await database.update_credential_state(email, state_updates)
@@ -147,7 +147,7 @@ async def update_credential_state(email: str, state_updates: Dict[str, Any]) -> 
             log.warning(f"Failed to update credential state: {email}")
         return success
     except Exception as e:
-        log.erro(f"Erro updating credential state {email}: {e}")
+        log.error(f"Error updating credential state {email}: {e}")
         return False
 
 
@@ -162,34 +162,34 @@ async def set_cred_disabled(email: str, disabled: bool):
 async def record_api_call_result(
     email: str,
     success: bool,
-    erro_code: Optional[int] = None,
+    error_code: Optional[int] = None,
     cooldown_until: Optional[float] = None,
-    modelo_name: Optional[str] = None,
-    erro_message: Optional[str] = None,
+    model_name: Optional[str] = None,
+    error_message: Optional[str] = None,
 ):
-    """Record API call result and apply modelo-level cooldown when needed."""
+    """Record API call result and apply model-level cooldown when needed."""
     database = await get_database()
     try:
         if success:
-            asyncio.create_task(database.record_success(email, modelo_name=modelo_name))
-        elif erro_code:
-            erro_messages = {}
-            if erro_message:
-                erro_messages[str(erro_code)] = erro_message
+            asyncio.create_task(database.record_success(email, model_name=model_name))
+        elif error_code:
+            error_messages = {}
+            if error_message:
+                error_messages[str(error_code)] = error_message
 
             await update_credential_state(email, {
-                "erro_codes": [erro_code],
-                "erro_messages": erro_messages,
+                "error_codes": [error_code],
+                "error_messages": error_messages,
             })
 
-            if cooldown_until is not None and modelo_name:
-                await database.set_modelo_cooldown(email, modelo_name, cooldown_until)
+            if cooldown_until is not None and model_name:
+                await database.set_model_cooldown(email, model_name, cooldown_until)
                 log.info(
-                    f"Setting modelo-level cooldown: {email}, modelo={modelo_name}, "
+                    f"Setting model-level cooldown: {email}, model={model_name}, "
                     f"until: {datetime.fromtimestamp(cooldown_until, timezone.utc).isoformat()}"
                 )
     except Exception as e:
-        log.erro(f"Erro recording API call result for {email}: {e}")
+        log.error(f"Error recording API call result for {email}: {e}")
 
 
 async def should_refresh_token(credential_data: Dict[str, Any]) -> bool:
@@ -232,7 +232,7 @@ async def refresh_token(
         creds = Credentials.from_dict(credential_data)
 
         if not creds.refresh_token:
-            log.erro(f"Missing refresh_token, cannot refresh: {email}")
+            log.error(f"Missing refresh_token, cannot refresh: {email}")
             await update_credential_state(email, {"disabled": True})
             log.warning(f"Credential automatically disabled (missing refresh_token): {email}")
             return None
@@ -251,14 +251,14 @@ async def refresh_token(
         return credential_data
 
     except Exception as e:
-        erro_msg = str(e)
-        log.erro(f"Token refresh failed for {email}: {erro_msg}")
+        error_msg = str(e)
+        log.error(f"Token refresh failed for {email}: {error_msg}")
 
         status_code = getattr(e, "status_code", None)
 
-        if _is_permanent_refresh_failure(erro_msg, status_code):
+        if _is_permanent_refresh_failure(error_msg, status_code):
             log.warning(f"Permanent credential invalidation detected (HTTP {status_code}): {email}")
-            await record_api_call_result(email, False, erro_code=status_code or 400)
+            await record_api_call_result(email, False, error_code=status_code or 400)
             if await update_credential_state(email, {"disabled": True}):
                 log.warning(f"Permanently invalid credential disabled: {email}")
         else:
@@ -267,7 +267,7 @@ async def refresh_token(
         return None
 
 
-def _is_permanent_refresh_failure(erro_msg: str, status_code: Optional[int] = None) -> bool:
+def _is_permanent_refresh_failure(error_msg: str, status_code: Optional[int] = None) -> bool:
     """Determine if refresh failure indicates permanent credential invalidation."""
     if status_code is not None:
         if status_code in (400, 401, 403):
@@ -284,5 +284,5 @@ def _is_permanent_refresh_failure(erro_msg: str, status_code: Optional[int] = No
         "unauthorized_client",
         "access_denied",
     )
-    erro_msg_lower = erro_msg.lower()
-    return any(p in erro_msg_lower for p in permanent_patterns)
+    error_msg_lower = error_msg.lower()
+    return any(p in error_msg_lower for p in permanent_patterns)

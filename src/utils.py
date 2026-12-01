@@ -50,7 +50,7 @@ ANTIGRAVITY_SCOPES = [
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 CALLBACK_HOST = "localhost"
 
-# ====================== Modelo Helper Functions ======================
+# ====================== Model Helper Functions ======================
 
 _ANTI_TRUNCATION_PREFIXES = ("anti-truncate-", "notrunc-")
 
@@ -68,26 +68,26 @@ _MODEL_ALIASES = {
 }
 
 
-def is_anti_truncation_modelo(modelo_name: str) -> bool:
-    """Check if modelo name indicates anti-truncation should be used."""
-    return any(modelo_name.startswith(p) for p in _ANTI_TRUNCATION_PREFIXES)
+def is_anti_truncation_model(model_name: str) -> bool:
+    """Check if model name indicates anti-truncation should be used."""
+    return any(model_name.startswith(p) for p in _ANTI_TRUNCATION_PREFIXES)
 
 
-def get_base_modelo_from_feature_modelo(modelo_name: str) -> str:
-    """Get base modelo name from feature modelo name."""
+def get_base_model_from_feature_model(model_name: str) -> str:
+    """Get base model name from feature model name."""
     for prefix in _ANTI_TRUNCATION_PREFIXES:
-        if modelo_name.startswith(prefix):
-            return modelo_name[len(prefix):]
-    return modelo_name
+        if model_name.startswith(prefix):
+            return model_name[len(prefix):]
+    return model_name
 
 
-def resolve_upstream_modelo(modelo_name: str) -> str:
-    """Map modelo name to the active upstream modelo."""
-    cleaned = (modelo_name or "").strip()
-    if cleaned.startswith("modelos/"):
+def resolve_upstream_model(model_name: str) -> str:
+    """Map model name to the active upstream model."""
+    cleaned = (model_name or "").strip()
+    if cleaned.startswith("models/"):
         cleaned = cleaned[7:]
-    base = get_base_modelo_from_feature_modelo(cleaned)
-    if base.startswith("modelos/"):
+    base = get_base_model_from_feature_model(cleaned)
+    if base.startswith("models/"):
         base = base[7:]
     return _MODEL_ALIASES.get(base.lower(), base)
 
@@ -151,7 +151,7 @@ async def authenticate_flexible(
         log.debug(f"Authentication failed using {auth_method}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Kata sandi API errado"
+            detail="Kata sandi API salah"
         )
     
     log.debug(f"Authentication successful using {auth_method}")
@@ -168,5 +168,5 @@ async def verify_panel_token(credentials: HTTPAuthorizationCredentials = Depends
     """Verify Bearer token against configured panel password."""
     password = await get_panel_password()
     if credentials.credentials != password:
-        raise HTTPException(status_code=401, detail="Kata sandi errado")
+        raise HTTPException(status_code=401, detail="Kata sandi salah")
     return credentials.credentials

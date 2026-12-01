@@ -19,7 +19,7 @@ from log import log
 from src.httpx_client import get_async, post_async
 
 
-class TokenErro(Exception):
+class TokenError(Exception):
     """Token-related exceptions."""
     pass
 
@@ -60,7 +60,7 @@ class Credentials:
             return False
 
         if not self.refresh_token:
-            raise TokenErro("Refresh token required but not provided")
+            raise TokenError("Refresh token required but not provided")
 
         await self.refresh()
         return True
@@ -68,7 +68,7 @@ class Credentials:
     async def refresh(self):
         """Execute OAuth token refresh via token endpoint."""
         if not self.refresh_token:
-            raise TokenErro("No refresh token available")
+            raise TokenError("No refresh token available")
 
         data = {
             "client_id": self.client_id,
@@ -106,18 +106,18 @@ class Credentials:
             log.debug(f"Token refreshed successfully, expires_at: {self.expires_at}")
 
         except Exception as e:
-            erro_msg = str(e)
+            error_msg = str(e)
             status_code = None
             if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
                 status_code = e.response.status_code
-                erro_msg = f"Token refresh failed (HTTP {status_code}): {erro_msg}"
+                error_msg = f"Token refresh failed (HTTP {status_code}): {error_msg}"
             else:
-                erro_msg = f"Token refresh failed: {erro_msg}"
+                error_msg = f"Token refresh failed: {error_msg}"
 
-            log.erro(erro_msg)
-            token_erro = TokenErro(erro_msg)
-            token_erro.status_code = status_code
-            raise token_erro
+            log.error(error_msg)
+            token_error = TokenError(error_msg)
+            token_error.status_code = status_code
+            raise token_error
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Credentials":
@@ -133,7 +133,7 @@ class Credentials:
                         expires_at = datetime.fromisoformat(expiry_str)
                     else:
                         expires_at = datetime.fromisoformat(expiry_str).replace(tzinfo=timezone.utc)
-            except ValueErro:
+            except ValueError:
                 log.warning(f"Unable to parse expiry string: {expiry_str}")
 
         return cls(
@@ -232,9 +232,9 @@ class Flow:
             return self.credentials
 
         except Exception as e:
-            erro_msg = f"Failed to acquire token: {str(e)}"
-            log.erro(erro_msg)
-            raise TokenErro(erro_msg)
+            error_msg = f"Failed to acquire token: {str(e)}"
+            log.error(error_msg)
+            raise TokenError(error_msg)
 
 
 class ServiceAccount:
@@ -299,9 +299,9 @@ class ServiceAccount:
             return self.access_token
 
         except Exception as e:
-            erro_msg = f"Service Account failed to acquire token: {str(e)}"
-            log.erro(erro_msg)
-            raise TokenErro(erro_msg)
+            error_msg = f"Service Account failed to acquire token: {str(e)}"
+            log.error(error_msg)
+            raise TokenError(error_msg)
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any], scopes: List[str] = None) -> "ServiceAccount":
@@ -326,7 +326,7 @@ async def get_user_info(credentials: Credentials) -> Optional[Dict[str, Any]]:
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        log.erro(f"Failed to fetch userinfo: {e}")
+        log.error(f"Failed to fetch userinfo: {e}")
         return None
 
 
@@ -348,7 +348,7 @@ async def get_user_email(credentials: Credentials) -> Optional[str]:
             return None
 
     except Exception as e:
-        log.erro(f"Failed to retrieve user email: {e}")
+        log.error(f"Failed to retrieve user email: {e}")
         return None
 
 
@@ -363,7 +363,7 @@ async def fetch_user_email_from_file(cred_data: Dict[str, Any]) -> Optional[str]
         return await get_user_email(credentials)
 
     except Exception as e:
-        log.erro(f"Failed to extract user email: {e}")
+        log.error(f"Failed to extract user email: {e}")
         return None
 
 
@@ -377,7 +377,7 @@ async def validate_token(token: str) -> Optional[Dict[str, Any]]:
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        log.erro(f"Failed to validate token: {e}")
+        log.error(f"Failed to validate token: {e}")
         return None
 
 

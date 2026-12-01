@@ -13,7 +13,7 @@ from src.auth import (
     get_auth_status,
     verify_password,
 )
-from src.modelos import (
+from src.models import (
     LoginRequest,
     AuthStartRequest,
     AuthCallbackRequest,
@@ -30,13 +30,13 @@ async def login(request: LoginRequest):
     """User login endpoint returning password as panel token."""
     try:
         if await verify_password(request.password):
-            return JSONResponse(content={"token": request.password, "message": "Sucesso entrar"})
+            return JSONResponse(content={"token": request.password, "message": "Login realizado com sucesso"})
         else:
-            raise HTTPException(status_code=401, detail="Kata sandi errado")
+            raise HTTPException(status_code=401, detail="Senha incorreta")
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha entrar: {e}")
+        log.error(f"Gagal masuk: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -61,12 +61,12 @@ async def start_auth(request: AuthStartRequest, token: str = Depends(verify_pane
                 }
             )
         else:
-            raise HTTPException(status_code=500, detail=result["erro"])
+            raise HTTPException(status_code=500, detail=result["error"])
 
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha memulai alur autentikasi: {e}")
+        log.error(f"Gagal memulai alur autentikasi: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -84,7 +84,7 @@ async def auth_callback(request: AuthCallbackRequest, token: str = Depends(verif
                     "credentials": result["credentials"],
                     "email": result.get("email", ""),
                     "tier": result.get("tier"),
-                    "message": "Autenticação bem-sucedida, credenciais salvas",
+                    "message": "Autenticação concluída com sucesso; credenciais salvas",
                     "auto_detected_project": result.get("auto_detected_project", False),
                 }
             )
@@ -92,24 +92,24 @@ async def auth_callback(request: AuthCallbackRequest, token: str = Depends(verif
             if result.get("requires_manual_project_id"):
                 return JSONResponse(
                     status_code=400,
-                    content={"erro": result["erro"], "requires_manual_project_id": True},
+                    content={"error": result["error"], "requires_manual_project_id": True},
                 )
             elif result.get("requires_project_selection"):
                 return JSONResponse(
                     status_code=400,
                     content={
-                        "erro": result["erro"],
+                        "error": result["error"],
                         "requires_project_selection": True,
                         "available_projects": result["available_projects"],
                     },
                 )
             else:
-                raise HTTPException(status_code=400, detail=result["erro"])
+                raise HTTPException(status_code=400, detail=result["error"])
 
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha memproses callback autentikasi: {e}")
+        log.error(f"Gagal memproses callback autentikasi: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -118,7 +118,7 @@ async def auth_callback_url(request: AuthCallbackUrlRequest, token: str = Depend
     """Complete authorization flow directly from pasted callback URL."""
     try:
         if not request.callback_url or not request.callback_url.startswith(("http://", "https://")):
-            raise HTTPException(status_code=400, detail="Mohon insira URL callback yang valid")
+            raise HTTPException(status_code=400, detail="Insira uma URL de callback válida")
 
         result = await complete_auth_flow_from_callback_url(
             request.callback_url, request.project_id
@@ -130,7 +130,7 @@ async def auth_callback_url(request: AuthCallbackUrlRequest, token: str = Depend
                     "credentials": result["credentials"],
                     "email": result.get("email", ""),
                     "tier": result.get("tier"),
-                    "message": "Callback de URL de autenticação bem-sucedido, credenciais salvas",
+                    "message": "Autenticação via URL de callback concluída com sucesso; credenciais salvas",
                     "auto_detected_project": result.get("auto_detected_project", False),
                 }
             )
@@ -138,24 +138,24 @@ async def auth_callback_url(request: AuthCallbackUrlRequest, token: str = Depend
             if result.get("requires_manual_project_id"):
                 return JSONResponse(
                     status_code=400,
-                    content={"erro": result["erro"], "requires_manual_project_id": True},
+                    content={"error": result["error"], "requires_manual_project_id": True},
                 )
             elif result.get("requires_project_selection"):
                 return JSONResponse(
                     status_code=400,
                     content={
-                        "erro": result["erro"],
+                        "error": result["error"],
                         "requires_project_selection": True,
                         "available_projects": result["available_projects"],
                     },
                 )
             else:
-                raise HTTPException(status_code=400, detail=result["erro"])
+                raise HTTPException(status_code=400, detail=result["error"])
 
     except HTTPException:
         raise
     except Exception as e:
-        log.erro(f"Falha memproses autentikasi dari callback URL: {e}")
+        log.error(f"Gagal memproses autentikasi dari callback URL: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -164,11 +164,11 @@ async def check_auth_status(project_id: str, token: str = Depends(verify_panel_t
     """Check authorization progress status."""
     try:
         if not project_id:
-            raise HTTPException(status_code=400, detail="Project ID tidak boleh kosong")
+            raise HTTPException(status_code=400, detail="O ID do projeto não pode ficar vazio")
 
         status = get_auth_status(project_id)
         return JSONResponse(content=status)
 
     except Exception as e:
-        log.erro(f"Falha memeriksa status autentikasi: {e}")
+        log.error(f"Gagal memeriksa status autentikasi: {e}")
         raise HTTPException(status_code=500, detail=str(e))

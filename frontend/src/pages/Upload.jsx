@@ -39,7 +39,7 @@ export default function UploadPage() {
       setResults(res.data);
     } catch (err) {
       setResults({
-        erro: err.response?.data?.detail || "Falha enviando berkas",
+        error: err.response?.data?.detail || "Falha ao enviar arquivo",
       });
     } finally {
       setUploading(false);
@@ -52,25 +52,25 @@ export default function UploadPage() {
   return (
     <div className="space-y-6">
       <div className="bg-gradient-to-br from-emerald-900/30 to-emerald-800/10 border border-emerald-700/30 rounded-xl p-5">
-        <h3 className="text-lg font-semibold text-emerald-400 mb-2">Impor Kredensial Massal</h3>
+        <h3 className="text-lg font-semibold text-emerald-400 mb-2">Importar credenciais em lote</h3>
         <p className="text-sm text-gray-400">
-          Mendukung impor berkas kredensial Antigravity (.json atau arsip .zip berisi berkas JSON).
+          Aceita arquivos de credenciais Antigravity (.json ou arquivo .zip contendo arquivos JSON).
         </p>
         <div className="mt-3 text-xs text-gray-500 bg-dark-800/60 rounded-lg p-3">
-          <p className="mb-1 font-medium text-gray-400">Format JSON Baku:</p>
+          <p className="mb-1 font-medium text-gray-400">Formato JSON padrão:</p>
           <pre className="text-emerald-300/80 whitespace-pre-wrap font-mono">{`{
-  "refresh_token": "Wajib",
-  "access_token": "Opsional (langsung digunakan jika belum expired)",
-  "expiry": "Opsional (waktu kadaluarsa access_token)",
-  "email": "Opsional (diambil otomatis jika kosong)",
-  "tier": "Opsional (diambil otomatis jika kosong)",
-  "project_id": "Opsional (diambil otomatis jika kosong)"
+  "refresh_token": "Obrigatório",
+  "access_token": "Opcional (usado imediatamente se ainda não tiver expirado)",
+  "expiry": "Opcional (data de expiração do access_token)",
+  "email": "Opcional (preenchido automaticamente se estiver vazio)",
+  "tier": "Opcional (preenchido automaticamente se estiver vazio)",
+  "project_id": "Opcional (preenchido automaticamente se estiver vazio)"
 }`}</pre>
-          <p className="mt-2">Kredensial dengan refresh_token tidak valid akan falha; kredensial dengan email sama akan diperbarui otomatis.</p>
+          <p className="mt-2">Credenciais com refresh_token inválido não serão importadas; credenciais com o mesmo e-mail serão atualizadas automaticamente.</p>
         </div>
       </div>
 
-      {/* Area Enviar */}
+      {/* Area Unggah */}
       <div
         className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
           dragOver
@@ -90,8 +90,8 @@ export default function UploadPage() {
         }}
       >
         <Upload className="mx-auto text-purple-400 mb-3" size={32} />
-        <p className="text-gray-300">Klik untuk memilih berkas atau seret berkas ke sini</p>
-        <p className="text-gray-500 text-sm mt-1">Mendukung format .json dan .zip (arsip zip akan diekstrak otomatis)</p>
+        <p className="text-gray-300">Clique para selecionar arquivos ou arraste-os até aqui</p>
+        <p className="text-gray-500 text-sm mt-1">Aceita arquivos .json e .zip (os arquivos ZIP serão extraídos automaticamente)</p>
         <input
           ref={inputRef}
           type="file"
@@ -110,7 +110,7 @@ export default function UploadPage() {
         <div className="card space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium text-gray-300">
-              {files.length} berkas dipilih
+              {files.length} arquivos selecionados
             </h4>
             <div className="flex gap-2">
               <button
@@ -123,14 +123,14 @@ export default function UploadPage() {
                 ) : (
                   <Upload size={14} />
                 )}
-                {uploading ? "Enviando..." : "Enviar Berkas"}
+                {uploading ? "Enviando..." : "Enviar arquivos"}
               </button>
               <button
                 onClick={() => setFiles([])}
                 disabled={uploading}
                 className="btn btn-secondary text-sm"
               >
-                Kosongkan
+                Limpar lista
               </button>
             </div>
           </div>
@@ -161,25 +161,25 @@ export default function UploadPage() {
         </div>
       )}
 
-      {/* Hasil Enviar */}
+      {/* Hasil Unggah */}
       {results && (
         <div className="card space-y-3">
-          {results.erro ? (
+          {results.error ? (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg">
-              {results.erro}
+              {results.error}
             </div>
           ) : (
             <>
               <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg flex items-center gap-2">
                 <CheckCircle size={16} />
                 {results.message ||
-                  `Concluído: Sucesso enviando ${successCount}/${totalCount} berkas`}
+                  `Concluído: ${successCount}/${totalCount} arquivos enviados com sucesso`}
               </div>
-              {results.results?.some((r) => r.status === "erro") && (
+              {results.results?.some((r) => r.status === "error") && (
                 <div className="space-y-1.5">
-                  <div className="text-sm text-gray-400">Rincian Falha:</div>
+                  <div className="text-sm text-gray-400">Falhas:</div>
                   {results.results
-                    .filter((r) => r.status === "erro")
+                    .filter((r) => r.status === "error")
                     .map((r, i) => (
                       <div
                         key={i}

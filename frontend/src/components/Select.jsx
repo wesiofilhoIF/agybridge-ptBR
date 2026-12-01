@@ -2,8 +2,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Custom dropdown selector: custom rendered dropdown aligning with trigger,
- * automatically opening upward when vertical space below is limited.
+ * Seletor suspenso personalizado, alinhado ao botão de acionamento.
+ * Abre para cima automaticamente quando há pouco espaço abaixo.
  */
 export default function Select({ value, onChange, options, className = "", disabled = false }) {
   const [open, setOpen] = useState(false);

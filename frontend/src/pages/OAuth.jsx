@@ -21,12 +21,12 @@ import Modal from "../components/Modal";
 import api from "../api";
 
 export default function OAuth({ onNavigateTab }) {
-  const [status, setStatus] = useState("idle"); // 'idle' | 'authenticating' | 'success' | 'erro'
+  const [status, setStatus] = useState("idle"); // 'idle' | 'authenticating' | 'success' | 'error'
   const [authUrl, setAuthUrl] = useState("");
   const [callbackUrl, setCallbackUrl] = useState("");
   const [showRemoteHelper, setShowRemoteHelper] = useState(false);
   const [successData, setSuccessData] = useState(null);
-  const [erroMessage, setErroMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [currentStep, setCurrentStep] = useState(1); // 1: init, 2: wait google, 3: storing
 
@@ -41,7 +41,7 @@ export default function OAuth({ onNavigateTab }) {
     };
   }, []);
 
-  // Listener de window postMessage do callback popup do backend
+  // Listener window postMessage dari popup callback backend
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.type === "AGYBRIDGE_OAUTH_SUCCESS") {
@@ -53,7 +53,7 @@ export default function OAuth({ onNavigateTab }) {
             handleAuthSuccess(res.data);
           }
         } catch (err) {
-          console.erro("Falha ao finalizar callback após postMessage:", err);
+          console.error("Gagal finalisasi callback setelah postMessage:", err);
         }
       }
     };
@@ -74,7 +74,7 @@ export default function OAuth({ onNavigateTab }) {
 
   const startOneClickAuth = async () => {
     setStatus("authenticating");
-    setErroMessage("");
+    setErrorMessage("");
     setSuccessData(null);
     setCurrentStep(1);
 
@@ -84,7 +84,7 @@ export default function OAuth({ onNavigateTab }) {
       setAuthUrl(url);
       setCurrentStep(2);
 
-      // Abrir popup Google OAuth di tengah layar
+      // Buka popup Google OAuth di tengah layar
       const width = 560;
       const height = 720;
       const left = window.screenX + (window.outerWidth - width) / 2;
@@ -96,7 +96,7 @@ export default function OAuth({ onNavigateTab }) {
         `width=${width},height=${height},left=${left},top=${top},status=no,menubar=no,toolbar=no`
       );
 
-      // Iniciar polling do backend para aguardar autorização
+      // Mulai polling backend untuk menunggu autorisasi
       let attempts = 0;
       const maxAttempts = 60; // 60 x 1.5s = 90 detik timeout
 
@@ -104,42 +104,42 @@ export default function OAuth({ onNavigateTab }) {
         attempts += 1;
         if (attempts > maxAttempts) {
           clearInterval(pollIntervalRef.current);
-          setStatus("erro");
-          setErroMessage("Waktu aguarde autentikasi habis (90 detik). Por favor coba lagi.");
+          setStatus("error");
+          setErrorMessage("A autenticação expirou após 90 segundos. Tente novamente.");
           return;
         }
 
         try {
-          // Endpoint de callback no backend aguarda o processamento do código se estiver em andamento
+          // Callback endpoint di backend menunggu proses code jika sedang berlangsung
           const callbackRes = await api.post("/auth/callback", {});
           if (callbackRes.data && callbackRes.data.credentials) {
             clearInterval(pollIntervalRef.current);
             handleAuthSuccess(callbackRes.data);
           }
         } catch (err) {
-          // Masih menunggu, abaikan 400 erro sementara sampai concluído
-          const detail = err.response?.data?.detail || err.response?.data?.erro || "";
+          // Masih menunggu, abaikan 400 error sementara sampai selesai
+          const detail = err.response?.data?.detail || err.response?.data?.error || "";
           if (detail.includes("Fluxo de autenticação não encontrado")) {
-            // O fluxo pode não ter sido inicializado ou já ter expirado
+            // Flow mungkin belum diinisialisasi atau sudah kadaluarsa
           }
         }
       }, 1500);
     } catch (err) {
-      setStatus("erro");
-      setErroMessage(
-        err.response?.data?.detail || "Falha ao contatar o servidor para iniciar a autenticação Google."
+      setStatus("error");
+      setErrorMessage(
+        err.response?.data?.detail || "Falha ao contatar o servidor para iniciar a autenticação do Google."
       );
     }
   };
 
   const processCallbackUrl = async () => {
     if (!callbackUrl.trim()) {
-      setErroMessage("Tempelkan URL callback lengkap terlebih dahulu");
+      setErrorMessage("Cole a URL de callback completa antes de continuar");
       return;
     }
     setStatus("authenticating");
     setCurrentStep(3);
-    setErroMessage("");
+    setErrorMessage("");
 
     try {
       const res = await api.post("/auth/callback-url", {
@@ -147,9 +147,9 @@ export default function OAuth({ onNavigateTab }) {
       });
       handleAuthSuccess(res.data);
     } catch (err) {
-      setStatus("erro");
-      setErroMessage(
-        err.response?.data?.detail || "Falha ao processar credenciais da URL de callback colada."
+      setStatus("error");
+      setErrorMessage(
+        err.response?.data?.detail || "Falha ao processar as credenciais da URL de callback."
       );
     }
   };
@@ -168,7 +168,7 @@ export default function OAuth({ onNavigateTab }) {
     setAuthUrl("");
     setCallbackUrl("");
     setSuccessData(null);
-    setErroMessage("");
+    setErrorMessage("");
     setCurrentStep(1);
   };
 
@@ -194,16 +194,15 @@ export default function OAuth({ onNavigateTab }) {
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-300 border border-orange-500/30 flex items-center gap-1">
                 <Rocket size={12} />
-                OAuth 2.0 Web Flow
+                Fluxo OAuth 2.0 pela Web
               </span>
-              <span className="text-xs text-gray-400">Resmi Google Antigravity</span>
+              <span className="text-xs text-gray-400">Integração oficial com o Google Antigravity</span>
             </div>
             <h2 className="text-2xl font-bold text-white tracking-tight">
-              One-Click Google Authentication
+              Autenticação do Google com um clique
             </h2>
             <p className="text-sm text-gray-300 max-w-2xl leading-relaxed">
-              Hubungkan conta Google Antigravity Você hanya dengan 1-klik. Kredensial, refresh token,
-              dan Project ID otomatis diverifikasi dan langsung tersalvar ke database proxy.
+              Conecte sua conta Google Antigravity com um clique. As credenciais, o refresh token e o Project ID são verificados automaticamente e salvos diretamente no banco de dados do proxy.
             </p>
           </div>
 
@@ -213,19 +212,19 @@ export default function OAuth({ onNavigateTab }) {
               className="btn btn-secondary text-xs flex items-center gap-1.5 self-start md:self-center"
             >
               <RefreshCw size={14} />
-              Mulai Ulang
+              Reiniciar fluxo
             </button>
           )}
         </div>
       </div>
 
-      {/* Modal Pesan Erro jika terjadi kendala */}
-      {erroMessage && (
-        <Modal type="erro" title="Problema de Autenticação" onClose={() => setErroMessage("")}>
+      {/* Modal Pesan Error jika terjadi kendala */}
+      {errorMessage && (
+        <Modal type="error" title="Falha na autenticação" onClose={() => setErrorMessage("")}>
           <div className="space-y-3">
-            <p className="text-sm text-gray-300 whitespace-pre-wrap">{erroMessage}</p>
+            <p className="text-sm text-gray-300 whitespace-pre-wrap">{errorMessage}</p>
             <div className="text-xs text-gray-400 bg-dark-900 p-3 rounded-lg border border-dark-700">
-              💡 <strong>Solução rápida:</strong> Jika browser tidak dapat abrindo popup atau redirect falha di remote VPS, gunakan mode <strong>Remote Callback Helper</strong> di bawah ini.
+              💡 <strong>Solução rápida:</strong> se o navegador não abrir o popup ou o redirecionamento falhar no VPS remoto, use o <strong>Assistente de callback remoto</strong> abaixo.
             </div>
           </div>
         </Modal>
@@ -240,9 +239,9 @@ export default function OAuth({ onNavigateTab }) {
             </div>
 
             <div className="max-w-md mx-auto space-y-2">
-              <h3 className="text-xl font-bold text-white">Hubungkan Conta Google Você</h3>
+              <h3 className="text-xl font-bold text-white">Conecte sua conta Google</h3>
               <p className="text-sm text-gray-400 leading-relaxed">
-                Klik tombol di bawah ini. Jendela resmi Google akan terabrir untuk meminta izin conta Antigravity. Setelah Você setujui, conta langsung aktif tanpa baixar file JSON.
+                Clique no botão abaixo. A janela oficial do Google solicitará permissão para acessar sua conta Antigravity. Após aprovar, a conta será ativada sem precisar baixar um arquivo JSON.
               </p>
             </div>
 
@@ -252,7 +251,7 @@ export default function OAuth({ onNavigateTab }) {
                 className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-lg shadow-purple-600/30 hover:shadow-purple-600/50 flex items-center justify-center gap-2.5 transition-all text-sm group"
               >
                 <Rocket size={18} className="group-hover:scale-110 transition-transform" />
-                Login dengan Conta Google (Satu Klik)
+                Entrar com o Google (um clique)
               </button>
 
               <button
@@ -260,7 +259,7 @@ export default function OAuth({ onNavigateTab }) {
                 className="w-full sm:w-auto px-5 py-3.5 bg-dark-800 hover:bg-dark-700 border border-dark-600 text-gray-300 font-medium rounded-xl flex items-center justify-center gap-2 text-sm transition-all"
               >
                 <Laptop size={16} />
-                Mode VPS / Remote
+                Modo VPS / remoto
                 <ChevronDown
                   size={14}
                   className={`transition-transform ${showRemoteHelper ? "rotate-180" : ""}`}
@@ -273,24 +272,24 @@ export default function OAuth({ onNavigateTab }) {
               <div className="flex items-start gap-2.5 p-2 rounded-lg bg-dark-900/50">
                 <ShieldCheck size={16} className="text-emerald-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-white">OAuth 2.0 Resmi</div>
-                  <div className="text-gray-500">Token langsung dari Google Cloud</div>
+                  <div className="font-semibold text-white">OAuth oficial</div>
+                  <div className="text-gray-500">Token obtido diretamente do Google Cloud</div>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 p-2 rounded-lg bg-dark-900/50">
                 <Sparkles size={16} className="text-purple-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-white">Deteksi Tier Otomatis</div>
-                  <div className="text-gray-500">Free, Pro, atau Ultra siap pakai</div>
+                  <div className="font-semibold text-white">Detecção automática do plano</div>
+                  <div className="text-gray-500">Pronto para uso nos planos Free, Pro ou Ultra</div>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 p-2 rounded-lg bg-dark-900/50">
                 <CheckCircle2 size={16} className="text-blue-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-white">Auto Salvar DB</div>
-                  <div className="text-gray-500">Tanpa repot upload berkas manual</div>
+                  <div className="font-semibold text-white">Salvamento automático no banco</div>
+                  <div className="text-gray-500">Sem precisar enviar arquivos manualmente</div>
                 </div>
               </div>
             </div>
@@ -302,19 +301,19 @@ export default function OAuth({ onNavigateTab }) {
               <div className="flex items-center gap-2">
                 <Laptop size={18} className="text-indigo-400" />
                 <h4 className="font-semibold text-white text-sm">
-                  Guia de Autenticação Remota VPS (se o navegador do laptop mostrar Falha de Conexão)
+                  Guia de autenticação remota no VPS (quando o navegador do laptop indicar falha de conexão)
                 </h4>
               </div>
 
               <p className="text-xs text-gray-400 leading-relaxed">
-                Ao acessar o AGYBridge no VPS via IP público, o Google tentará redirecionar o callback de volta para <code>http://localhost:11451</code> no seu laptop. Copie o link da barra de endereços daquela janela e cole abaixo:
+                Ao acessar o AGYBridge no VPS por um IP público, o Google tentará redirecionar o callback para <code>http://localhost:11451</code> no seu laptop. Copie o link da barra de endereços dessa janela e cole abaixo:
               </p>
 
               <div className="space-y-3">
                 <textarea
                   value={callbackUrl}
                   onChange={(e) => setCallbackUrl(e.target.value)}
-                  placeholder="Tempelkan URL callback di sini (misal: http://localhost:11451/?state=xxx&code=xxx...)"
+                  placeholder="Cole aqui a URL de callback (ex.: http://localhost:11451/?state=xxx&code=xxx...)"
                   className="w-full px-3.5 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-xs text-white placeholder-gray-500 font-mono focus:outline-none focus:border-purple-500"
                   rows={3}
                 />
@@ -324,7 +323,7 @@ export default function OAuth({ onNavigateTab }) {
                   className="btn btn-primary text-xs flex items-center gap-2"
                 >
                   <Rocket size={14} />
-                  Proses &amp; Salvar dari URL Callback
+                  Processar e salvar URL de callback
                 </button>
               </div>
             </div>
@@ -341,9 +340,9 @@ export default function OAuth({ onNavigateTab }) {
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-lg font-bold text-white">Menghubungkan ke Conta Google...</h3>
+            <h3 className="text-lg font-bold text-white">Conectando à conta Google...</h3>
             <p className="text-xs text-gray-400 max-w-md mx-auto">
-              Por favor, conclua o processo de login e consentimento da conta na janela popup já aberta.
+              Conclua o login e aprove o acesso à conta na janela popup que foi aberta.
             </p>
           </div>
 
@@ -353,13 +352,13 @@ export default function OAuth({ onNavigateTab }) {
               <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[11px]">
                 ✓
               </span>
-              <span className="text-gray-300">1. Inisialisasi Tautan Google OAuth</span>
+              <span className="text-gray-300">1. Link de autorização do Google inicializado</span>
             </div>
 
             <div className="flex items-center gap-3 p-2.5 rounded-lg bg-purple-900/30 border border-purple-500/40">
               <Loader2 size={16} className="animate-spin text-purple-400" />
               <span className="text-purple-200 font-medium">
-                2. Menunggu Persetujuan di Jendela Google...
+                2. Aguardando aprovação na janela do Google...
               </span>
             </div>
 
@@ -367,15 +366,15 @@ export default function OAuth({ onNavigateTab }) {
               <span className="w-5 h-5 rounded-full bg-dark-800 text-gray-500 flex items-center justify-center font-bold text-[11px]">
                 3
               </span>
-              <span>3. Salvar Kredensial &amp; Konfigurasi Conta</span>
+              <span>3. Salvar credenciais e configuração da conta</span>
             </div>
           </div>
 
-          {/* Opsi Tautan Aberto Manual */}
+          {/* Opsi Tautan Terbuka Manual */}
           {authUrl && (
             <div className="pt-4 border-t border-dark-700 space-y-3">
               <div className="text-xs text-gray-400">
-                Jendela popup tidak muncul atau terblokir browser?
+                O popup não apareceu ou foi bloqueado pelo navegador?
               </div>
               <div className="flex items-center justify-center gap-2">
                 <a
@@ -385,14 +384,14 @@ export default function OAuth({ onNavigateTab }) {
                   className="btn btn-secondary text-xs flex items-center gap-1.5"
                 >
                   <ExternalLink size={13} />
-                  Abrir di Tab Baru
+                  Abrir em nova aba
                 </a>
                 <button
                   onClick={copyUrl}
                   className="btn btn-secondary text-xs flex items-center gap-1.5"
                 >
                   {copiedUrl ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                  {copiedUrl ? "Tersalin!" : "Salin Tautan"}
+                  {copiedUrl ? "Copiado!" : "Copiar link"}
                 </button>
               </div>
             </div>
@@ -404,7 +403,7 @@ export default function OAuth({ onNavigateTab }) {
               onClick={() => setShowRemoteHelper(!showRemoteHelper)}
               className="text-xs text-purple-400 hover:text-purple-300 underline"
             >
-              Menggunakan Remote VPS &amp; popup falha redirect? Klik di sini untuk tempel callback URL
+              Está usando um VPS e o redirecionamento do popup falhou? Clique aqui para colar a URL de callback.
             </button>
           </div>
 
@@ -413,7 +412,7 @@ export default function OAuth({ onNavigateTab }) {
               <textarea
                 value={callbackUrl}
                 onChange={(e) => setCallbackUrl(e.target.value)}
-                placeholder="Tempelkan URL callback di sini (http://localhost:11451/?state=xxx&code=xxx...)"
+                placeholder="Cole aqui a URL de callback (http://localhost:11451/?state=xxx&code=xxx...)"
                 className="w-full px-3 py-2 bg-dark-900 border border-dark-600 rounded-lg text-xs text-white placeholder-gray-500 font-mono"
                 rows={2}
               />
@@ -422,14 +421,14 @@ export default function OAuth({ onNavigateTab }) {
                 className="btn btn-primary text-xs w-full py-2 flex items-center justify-center gap-1.5"
               >
                 <Rocket size={13} />
-                Concluídokan dengan Callback URL
+                Concluir usando a URL de callback
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* TAMPILAN STATUS: 3. SUCCESS (KARTU SUKSES & TINDAKAN PRÓXIMO) */}
+      {/* TAMPILAN STATUS: 3. SUCCESS (KARTU SUKSES & TINDAKAN SELANJUTNYA) */}
       {status === "success" && (
         <div className="card p-8 space-y-6 max-w-xl mx-auto border-emerald-500/40 bg-gradient-to-b from-dark-800 to-dark-900 shadow-2xl">
           <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400 shadow-lg shadow-emerald-500/20">
@@ -437,20 +436,20 @@ export default function OAuth({ onNavigateTab }) {
           </div>
 
           <div className="text-center space-y-1">
-            <h3 className="text-xl font-bold text-white">Conta Google Sucesso Terhubung!</h3>
+            <h3 className="text-xl font-bold text-white">Conta Google conectada com sucesso!</h3>
             <p className="text-xs text-gray-400">
-              Kredensial dan refresh token telah salvo dengan aman ke database AGYBridge.
+              As credenciais e o refresh token foram salvos com segurança no banco de dados do AGYBridge.
             </p>
           </div>
 
-          {/* Rincian Conta */}
+          {/* Rincian Akun */}
           <div className="bg-dark-900 border border-dark-700 rounded-xl p-4 space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500">Email Conta:</span>
+              <span className="text-gray-500">E-mail da conta:</span>
               <span className="font-semibold text-white font-mono">{successData?.email || "-"}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-500">Langganan / Tier:</span>
+              <span className="text-gray-500">Plano:</span>
               <span className="px-2 py-0.5 rounded-full font-bold uppercase text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30">
                 {successData?.tier || "Free"}
               </span>
@@ -459,19 +458,19 @@ export default function OAuth({ onNavigateTab }) {
               <span className="text-gray-500">Status Rotasi:</span>
               <span className="text-emerald-400 font-medium flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Aktif &amp; Siap Melayani Permintaan
+                Ativa e pronta para receber solicitações
               </span>
             </div>
           </div>
 
-          {/* Tombol Aksi Continuaran */}
+          {/* Tombol Aksi Lanjutan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <button
               onClick={() => onNavigateTab && onNavigateTab("credentials")}
               className="btn btn-primary py-2.5 text-xs flex items-center justify-center gap-2"
             >
               <KeyRound size={15} />
-              Abrir Daftar Kredensial
+              Ver credenciais
             </button>
 
             <button
@@ -479,7 +478,7 @@ export default function OAuth({ onNavigateTab }) {
               className="btn btn-secondary py-2.5 text-xs flex items-center justify-center gap-2"
             >
               <Terminal size={15} />
-              Setup di Coding Agent
+              Configurar no agente de programação
             </button>
           </div>
 
@@ -489,14 +488,14 @@ export default function OAuth({ onNavigateTab }) {
               className="text-purple-400 hover:text-purple-300 flex items-center gap-1"
             >
               <Plus size={14} />
-              + Hubungkan Conta Lain
+              + Conectar outra conta
             </button>
 
             <button
               onClick={downloadBackupCreds}
               className="text-gray-400 hover:text-white flex items-center gap-1"
             >
-              Baixar Berkas Backup JSON
+              Baixar arquivo de backup JSON
             </button>
           </div>
         </div>
