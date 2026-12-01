@@ -218,7 +218,7 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
 <html>
 <head>
   <meta charset="utf-8">
-  <title>AGYBridge - Autentikasi Sucesso</title>
+  <title>AGYBridge - Autenticação bem-sucedida</title>
   <style>
     body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; text-align: center; }}
     .card {{ background: #1e293b; padding: 2.5rem; border-radius: 1rem; border: 1px solid #334155; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); max-width: 420px; }}
@@ -230,8 +230,8 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
 <body>
   <div class="card">
     <div class="badge">AGYBridge OAuth</div>
-    <h1>Autentikasi Sucesso!</h1>
-    <p>Conta Google Anda sucesso diverifikasi. Jendela ini akan terfechar otomatis dalam beberapa detik.</p>
+    <h1>Autenticação bem-sucedida!</h1>
+    <p>Conta Google verificada com sucesso. Esta janela fechará automaticamente em instantes.</p>
   </div>
   <script>
     if (window.opener) {{
@@ -253,7 +253,7 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
             self.end_headers()
             fail_html = """<!DOCTYPE html>
 <html><body style="font-family: sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding-top: 100px;">
-  <h1 style="color: #ef4444;">Autentikasi Falha</h1>
+  <h1 style="color: #ef4444;">Autenticação falhou</h1>
   <p style="color: #94a3b8;">Parameter alur autentikasi tidak valid atau telah kedaluwarsa. Por favor coba voltar dari panel.</p>
 </body></html>"""
             self.wfile.write(fail_html.encode("utf-8"))
@@ -526,7 +526,7 @@ async def asyncio_complete_auth_flow(
             log.erro(f"Timeout waiting for OAuth callback after {waited}s")
             return {
                 "success": False,
-                "erro": "Waktu aguarde callback OAuth habis, pastikan Anda telah menyelesaikan autentikasi di peramban dan melihat pesan sukses",
+                "erro": "Tempo esgotado aguardando o callback OAuth. Certifique-se de ter concluído a autenticação no navegador e visto a mensagem de sucesso.",
             }
 
         flow = flow_data["flow"]

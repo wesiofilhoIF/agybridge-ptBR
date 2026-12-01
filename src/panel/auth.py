@@ -84,7 +84,7 @@ async def auth_callback(request: AuthCallbackRequest, token: str = Depends(verif
                     "credentials": result["credentials"],
                     "email": result.get("email", ""),
                     "tier": result.get("tier"),
-                    "message": "Autentikasi sucesso, kredensial telah salvo",
+                    "message": "Autenticação bem-sucedida, credenciais salvas",
                     "auto_detected_project": result.get("auto_detected_project", False),
                 }
             )
@@ -130,7 +130,7 @@ async def auth_callback_url(request: AuthCallbackUrlRequest, token: str = Depend
                     "credentials": result["credentials"],
                     "email": result.get("email", ""),
                     "tier": result.get("tier"),
-                    "message": "Autentikasi callback URL sucesso, kredensial telah salvo",
+                    "message": "Callback de URL de autenticação bem-sucedido, credenciais salvas",
                     "auto_detected_project": result.get("auto_detected_project", False),
                 }
             )

@@ -52,7 +52,7 @@ export default function App() {
   }
 
   const tabs = [
-    { id: "oauth", label: "Autentikasi OAuth", icon: Rocket },
+    { id: "oauth", label: "Autenticação OAuth", icon: Rocket },
     { id: "presets", label: "Preset Coding Agent", icon: Terminal },
     { id: "credentials", label: "Kelola Kredensial", icon: KeyRound },
     { id: "upload", label: "Impor Massal", icon: Upload },

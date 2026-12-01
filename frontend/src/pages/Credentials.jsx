@@ -65,7 +65,7 @@ export default function Credentials({ onNavigateTab }) {
       setStats(res.data.stats || { total: 0, normal: 0, disabled: 0 });
       setSelected(new Set());
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha carregando kredensial");
+      showMessage("erro", err.response?.data?.detail || "Falha ao carregar credenciais");
     } finally {
       setLoading(false);
     }
@@ -177,12 +177,12 @@ export default function Credentials({ onNavigateTab }) {
         const aggregated = aggregateQuota(res.data.quotaGroups || []);
         setQuotaCache((prev) => ({ ...prev, [email]: aggregated }));
       } else {
-        setQuotaCache((prev) => ({ ...prev, [email]: { erro: res.data.erro || "Falha mengambil data cota" } }));
+        setQuotaCache((prev) => ({ ...prev, [email]: { erro: res.data.erro || "Falha ao obter dados de cota" } }));
       }
     } catch (err) {
       setQuotaCache((prev) => ({
         ...prev,
-        [email]: { erro: err.response?.data?.detail || err.response?.data?.erro || "Falha mengambil data cota" },
+        [email]: { erro: err.response?.data?.detail || err.response?.data?.erro || "Falha ao obter dados de cota" },
       }));
     } finally {
       setBusy(email, false);
@@ -250,7 +250,7 @@ export default function Credentials({ onNavigateTab }) {
       URL.revokeObjectURL(url);
       showMessage("success", `Kredensial ${email}.json sucesso baixado`);
     } catch (err) {
-      showMessage("erro", err.response?.data?.detail || "Falha mengekspor kredensial");
+      showMessage("erro", err.response?.data?.detail || "Falha ao exportar credenciais");
     }
   };
 
@@ -477,7 +477,7 @@ export default function Credentials({ onNavigateTab }) {
             />
             Pilih Semua
           </label>
-          <span className="text-gray-500 text-xs">{selected.size} conta dipilih</span>
+          <span className="text-gray-500 text-xs">{selected.size} conta selecionada</span>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => doBatchAction("enable")}
@@ -511,7 +511,7 @@ export default function Credentials({ onNavigateTab }) {
         </div>
       ) : items.length === 0 ? (
         <div className="card text-center py-12 text-gray-500 text-sm">
-          Belum ada kredensial tersalvar. Por favor hubungkan conta via tab Autentikasi OAuth atau Impor Massal.
+          Nenhuma credencial salva. Por favor, conecte a conta pela aba Autenticação OAuth ou Importação em Massa.
         </div>
       ) : (
         <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
@@ -608,7 +608,7 @@ export default function Credentials({ onNavigateTab }) {
                       <button
                         onClick={() => testCredential(cred.email)}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1"
-                        title="Uji coba koneksi kredensial"
+                        title="Testar conexão da credencial"
                       >
                         <Zap size={13} /> Uji
                       </button>
@@ -616,7 +616,7 @@ export default function Credentials({ onNavigateTab }) {
                         onClick={() => openQuotaModal(cred.email)}
                         disabled={cred.disabled}
                         className="text-xs px-2 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 flex items-center justify-center gap-1 disabled:opacity-40"
-                        title="Lihat sisa cota conta"
+                        title="Ver cota restante da conta"
                       >
                         <BarChart3 size={13} /> Cota
                       </button>
@@ -643,7 +643,7 @@ export default function Credentials({ onNavigateTab }) {
                       <button
                         onClick={() => doAction(cred.email, "delete")}
                         className="text-xs px-2 py-1.5 rounded-lg bg-red-600/10 hover:bg-red-600/20 text-red-400 flex items-center justify-center gap-1"
-                        title="Excluir kredensial"
+                        title="Excluir credencial"
                       >
                         <Trash2 size={13} /> Excluir
                       </button>
@@ -660,7 +660,7 @@ export default function Credentials({ onNavigateTab }) {
       {total > pageSize && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-gray-500 text-xs sm:text-sm">
-            Total {total} kredensial, halaman {page} dari {totalPages}
+            Total {total} credenciais, página {page} de {totalPages}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -694,7 +694,7 @@ export default function Credentials({ onNavigateTab }) {
           {busyFiles.has(quotaModal.email) ? (
             <div className="flex items-center justify-center py-6 text-gray-500">
               <RefreshCw size={16} className="animate-spin mr-2" />
-              Carregando data cota...
+              Carregando dados de cota...
             </div>
           ) : quotaCache[quotaModal.email]?.erro ? (
             <div className="text-center py-4 text-red-400">{quotaCache[quotaModal.email].erro}</div>
@@ -734,7 +734,7 @@ export default function Credentials({ onNavigateTab }) {
               )}
               {!quotaCache[quotaModal.email].claude?.count &&
                 !quotaCache[quotaModal.email].gemini?.count && (
-                  <div className="text-center py-3 text-gray-500">Data cota belum tersedia</div>
+                  <div className="text-center py-3 text-gray-500">Dados de cota ainda não disponíveis</div>
                 )}
               {(quotaCache[quotaModal.email].claude?.resetTime ||
                 quotaCache[quotaModal.email].gemini?.resetTime) && (

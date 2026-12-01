@@ -121,19 +121,19 @@ const CONFIG_GROUPS = [
   {
     category: "security",
     title: "Konfigurasi Host & Kunci Akses",
-    description: "Configurações identitas jaringan dan kata sandi otorisasi akses API serta panel.",
+    description: "Configurações de identidade de rede e senha de autorização de acesso à API e ao painel.",
     fields: [
       {
         key: "host",
         label: "Host Binding Server",
         type: "text",
-        note: "Gunakan 0.0.0.0 untuk mendengarkan seluruh antarmuka jaringan (berlaku setelah restart)",
+        note: "Use 0.0.0.0 para escutar todas as interfaces de rede (aplica após reinício)",
       },
       {
         key: "port",
         label: "Port Layanan HTTP",
         type: "number",
-        note: "Port layanan web dan gateway (berlaku setelah restart)",
+        note: "Porta do serviço web e gateway (aplica após reinício)",
       },
       {
         key: "api_password",
@@ -145,7 +145,7 @@ const CONFIG_GROUPS = [
         key: "panel_password",
         label: "Senha Panel Web",
         type: "password_toggle",
-        note: "Kata sandi yang digunakan saat login ke panel dashboard ini",
+        note: "Senha usada ao entrar no painel do dashboard",
       },
     ],
   },
@@ -158,11 +158,11 @@ const CONFIG_GROUPS = [
         key: "ip_whitelist_enabled",
         label: "Aktifkan Proteksi Whitelist IP",
         type: "bool",
-        note: "Jika diaktifkan, IP di luar daftar akan langsung ditolak (HTTP 403)",
+        note: "Se ativado, IPs fora da lista serão rejeitados diretamente (HTTP 403)",
       },
       {
         key: "ip_whitelist",
-        label: "Daftar Alamat IP / CIDR yang Diizinkan",
+        label: "Lista de Endereços IP / CIDR Permitidos",
         type: "textarea",
         showIf: (cfg) => !!cfg.ip_whitelist_enabled,
         note: "Satu IP atau CIDR per baris (mendukung IPv4 dan IPv6). Contoh: 127.0.0.1 atau 192.168.1.0/24",
@@ -173,20 +173,20 @@ const CONFIG_GROUPS = [
   {
     category: "security",
     title: "Filter Kata Sensitif",
-    description: "Cegah kata atau frasa tertentu agar tidak memicu pembatasan upstream.",
+    description: "Evite que palavras ou frases específicas acionem limitações upstream.",
     fields: [
       {
         key: "sensitive_words_enabled",
         label: "Aktifkan Filter Kata Sensitif",
         type: "bool",
-        note: "Menyaring kata sensitif pada payload pertanyaan sebelum diteruskan",
+        note: "Filtra palavras sensíveis no payload da pergunta antes de encaminhar",
       },
       {
         key: "sensitive_words",
         label: "Daftar Kata Sensitif",
         type: "textarea",
         showIf: (cfg) => !!cfg.sensitive_words_enabled,
-        note: "Satu kata/frasa per baris (tidak membedakan huruf besar/kecil)",
+        note: "Uma palavra/frase por linha (não diferencia maiúsculas/minúsculas)",
         placeholder: "kata1\nkata2",
       },
     ],
@@ -194,22 +194,22 @@ const CONFIG_GROUPS = [
   {
     category: "routing",
     title: "Metode Pemilihan Kredensial (Load Balancing)",
-    description: "Atur strategi pemilihan conta upstream Google Antigravity untuk setiap request entrar.",
+    description: "Defina a estratégia de seleção de conta upstream Google Antigravity para cada requisição.",
     fields: [
       {
         key: "credential_select_mode",
         label: "Strategi Rotasi Conta",
         type: "select",
-        note: "Pilih metode distribusi beban antar conta Google yang terdaftar",
+        note: "Escolha o método de distribuição de carga entre as contas Google registradas",
         options: [
           { value: "cache", label: "Pencocokan Cache Hash (Sangat Direkomendasikan)" },
           { value: "random", label: "Acak Seimbang (Random Balance)" },
           { value: "sticky", label: "Kunci Satu Conta (Sticky Mode)" },
         ],
         descriptions: {
-          cache: "Cache Hash: Mengelompokkan sesi obrolan yang sama ke kredensial yang sama agar memanfaatkan prompt caching upstream Google secara optimal, menghemat token dan mempercepat respons.",
-          random: "Random Balance: Memilih conta aktif secara acak pada setiap request untuk membagi beban secara merata ke seluruh conta.",
-          sticky: "Sticky Mode: Mengunci seluruh request ke satu conta sampai conta tersebut terkena cooldown (429) atau dinonaktifkan.",
+          cache: "Cache Hash: Agrupa sessões de chat iguais na mesma credencial para aproveitar o cache de prompt upstream do Google de forma ideal, economizando tokens e acelerando a resposta.",
+          random: "Random Balance: Escolhe uma conta ativa aleatoriamente a cada requisição para distribuir a carga uniformemente.",
+          sticky: "Sticky Mode: Fixa todas as requisições em uma conta até que ela entre em cooldown (429) ou seja desativada.",
         },
       },
     ],
@@ -217,34 +217,34 @@ const CONFIG_GROUPS = [
   {
     category: "routing",
     title: "Koneksi Proksi & Direktori Kredensial",
-    description: "Konfigurasi rute sair (outbound proxy) dan lokasi penyimpanan conta.",
+    description: "Configuração de rota de saída (proxy outbound) e local de armazenamento de conta.",
     fields: [
       {
         key: "credentials_dir",
         label: "Direktori Berkas Kredensial",
         type: "text",
-        note: "Lokasi folder penyimpanan kredensial conta JSON di server",
+        note: "Local da pasta de armazenamento de credenciais JSON de conta no servidor",
       },
       {
         key: "proxy",
         label: "Proksi Sair (Outbound Proxy)",
         type: "text",
-        note: "Mendukung http/https/socks5/socks5h. Kosongkan jika server terhubung langsung ke internet.",
-        placeholder: "http://user:pass@proxy:port atau socks5h://127.0.0.1:1080",
+        note: "Suporta http/https/socks5/socks5h. Deixe vazio se o servidor estiver conectado diretamente à internet.",
+        placeholder: "http://user:pass@proxy:port ou socks5h://127.0.0.1:1080",
       },
     ],
   },
   {
     category: "routing",
     title: "Konfigurasi Endpoint Upstream Google",
-    description: "Titik akhir layanan Google APIs dan Antigravity.",
+    description: "Endpoints dos serviços Google APIs e Antigravity.",
     hasRestoreButton: true,
     fields: [
       {
         key: "oauth_proxy_url",
         label: "Endpoint Google OAuth2",
         type: "text",
-        note: "URL endpoint untuk pembuatan dan penyegaran access token",
+        note: "URL do endpoint para criação e renovação do access token",
       },
       {
         key: "googleapis_proxy_url",
@@ -269,14 +269,14 @@ const CONFIG_GROUPS = [
         key: "modelo_rewrite_enabled",
         label: "Aktifkan Pemetaan Nama Modeloo",
         type: "bool",
-        note: "Memetakan request modelo dari klien (misal gpt-4o) ke modelo upstream (misal gemini-3.8-flash-high)",
+        note: "Mapeia a requisição de modelo do cliente (ex.: gpt-4o) para o modelo upstream (ex.: gemini-3.8-flash-high)",
       },
       {
         key: "modelo_rewrite_rules",
         label: "Daftar Aturan Regex Pemetaan",
         type: "rules",
         showIf: (cfg) => !!cfg.modelo_rewrite_enabled,
-        note: "Format: Cocokkan Pola Regex → Gantikan dengan Modeloo Target Upstream",
+        note: "Formato: Combine Padrão Regex → Substitua pelo Modelo Alvo Upstream",
       },
     ],
   },
@@ -287,26 +287,26 @@ const CONFIG_GROUPS = [
     fields: [
       {
         key: "return_thoughts_to_frontend",
-        label: "Enviar Reasoning / Thinking Process ke Klien",
+        label: "Enviar Processo de Reasoning / Thinking ao Cliente",
         type: "bool",
-        note: "Jika aktif, proses berpikir internal modelo disertakan pada output reasoning",
+        note: "Se ativo, o processo de raciocínio interno do modelo é incluído na saída de reasoning",
       },
       {
         key: "anti_truncation_max_attempts",
         label: "Batas Maksimal Percobaan Sambung Teks (Anti-Truncate)",
         type: "number",
-        note: "Batas pengulangan penyambungan otomatis jika jawaban terpotong batas token (1 - 10)",
+        note: "Limite de repetições de reconexão automática se a resposta for cortada por limite de token (1 - 10)",
       },
     ],
   },
   {
     category: "stability",
     title: "Percobaan Ulang Otomatis (Retry 429)",
-    description: "Penanganan otomatis saat menghadapi batas laju request (Rate Limit) dari Google.",
+    description: "Tratamento automático ao enfrentar limite de taxa de requisição (Rate Limit) do Google.",
     fields: [
       {
         key: "retry_429_enabled",
-        label: "Aktifkan Retry Otomatis pada HTTP 429",
+        label: "Ativar Retry Automático em HTTP 429",
         type: "bool",
         note: "Otomatis mengulangi permintaan jika terkena pembatasan laju",
       },
@@ -320,20 +320,20 @@ const CONFIG_GROUPS = [
         key: "retry_429_interval",
         label: "Jeda Waktu Antar Percobaan (Detik)",
         type: "number",
-        note: "Waktu aguarde sebelum mencoba conta berikutnya (0 untuk langsung)",
+        note: "Tempo de espera antes de tentar a próxima conta (0 para imediato)",
       },
     ],
   },
   {
     category: "stability",
     title: "Pemblokiran Conta Otomatis (Auto-Ban)",
-    description: "Lindungi rotasi dari conta yang sudah tidak valid atau diblokir.",
+    description: "Proteja a rotação de contas inválidas ou bloqueadas.",
     fields: [
       {
         key: "auto_ban_enabled",
         label: "Aktifkan Auto-Ban Otomatis",
         type: "bool",
-        note: "Otomatis menonaktifkan kredensial jika terus-menerus mengembalikan kode erro kritis",
+        note: "Desativa automaticamente a credencial se ela continuar retornando códigos de erro críticos",
       },
       {
         key: "auto_ban_erro_codes",
@@ -607,7 +607,7 @@ export default function Config() {
         <div className="space-y-3">
           {rules.length === 0 && (
             <div className="text-xs text-gray-500 bg-dark-900 border border-dark-700 rounded-xl px-4 py-3">
-              Belum ada aturan pemetaan. Klik tombol di bawah untuk menambah pemetaan nama modelo kustom.
+              Nenhuma regra de mapeamento. Clique no botão abaixo para adicionar um mapeamento de nome de modelo personalizado.
             </div>
           )}
           {rules.map((rule, idx) => (
@@ -686,7 +686,7 @@ export default function Config() {
             </div>
             <div>
               <h2 className="text-base font-bold text-white tracking-tight">Configurações Gateway</h2>
-              <p className="text-xs text-gray-400">Konfigurasi jaringan, keamanan, rotasi conta, dan perilaku modelo</p>
+              <p className="text-xs text-gray-400">Configuração de rede, segurança, rotação de conta e comportamento do modelo</p>
             </div>
           </div>
 

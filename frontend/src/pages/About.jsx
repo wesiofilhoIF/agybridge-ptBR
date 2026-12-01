@@ -20,7 +20,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
       <div className="card p-4 sm:p-6">
         <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
           <Zap size={16} className="text-amber-400" />
-          Endpoint API (Klik tautan untuk menyalin)
+          Endpoint da API (clique no link para copiar)
         </h3>
         <div className="space-y-2">
           {apiEndpoints.map((ep) => (
@@ -51,9 +51,9 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
           </div>
         </div>
         <p className="text-gray-400 text-sm leading-relaxed">
-          Gateway proksi berkinerja tinggi untuk menjembatani Google Antigravity ke antarmuka standar OpenAI,
-          Gemini, dan Anthropic Claude. Dilengkapi sistem manajemen multi-conta, rotasi beban otomatis,
-          pencegahan batas laju (rate-limit cooldown), dan pemantauan uso cota secara real-time.
+          Gateway proxy de alto desempenho para conectar o Google Antigravity às interfaces padrão OpenAI,
+          Gemini e Anthropic Claude. Sistema de gerenciamento multi-conta, rotação automática de carga,
+          prevenção de limite de taxa (cooldown de rate-limit) e monitoramento de cota em tempo real.
         </p>
         <div className="flex flex-wrap items-center gap-4 mt-4">
           <button
@@ -71,13 +71,13 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
           {version?.check_update && version?.has_update && (
             <span className="text-emerald-400 text-sm flex items-center gap-1.5">
               <Info size={14} />
-              Versi baru tersedia: {version.latest_version}
+              Nova versão disponível: {version.latest_version}
             </span>
           )}
           {version?.check_update && version?.has_update === false && (
             <span className="text-gray-400 text-sm flex items-center gap-1.5">
               <Info size={14} />
-              Sistem menggunakan versi terbaru
+              Sistema usa a versão mais recente
             </span>
           )}
         </div>
@@ -94,11 +94,11 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
             </div>
             <div className="text-gray-300">
               <span className="text-cyan-400">🔄</span>{" "}
-              <strong>Rotasi Cerdas:</strong> Penyeimbangan beban otomatis dengan isolasi conta yang terkena limit.
+              <strong>Rotação inteligente:</strong> Balanceamento automático de carga com isolamento de conta atingida por limite.
             </div>
             <div className="text-gray-300">
               <span className="text-emerald-400">🛡️</span>{" "}
-              <strong>Proteksi Otomatis:</strong> Mendeteksi erro kritis dan menonaktifkan kredensial com problema.
+              <strong>Proteção automática:</strong> Detecta erros críticos e desativa credenciais com problema.
             </div>
             <div className="text-gray-300">
               <span className="text-purple-400">❄️</span>{" "}

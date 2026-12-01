@@ -149,7 +149,7 @@ export default function OAuth({ onNavigateTab }) {
     } catch (err) {
       setStatus("erro");
       setErroMessage(
-        err.response?.data?.detail || "Falha memproses kredensial dari URL callback yang ditempel."
+        err.response?.data?.detail || "Falha ao processar credenciais da URL de callback colada."
       );
     }
   };
@@ -221,11 +221,11 @@ export default function OAuth({ onNavigateTab }) {
 
       {/* Modal Pesan Erro jika terjadi kendala */}
       {erroMessage && (
-        <Modal type="erro" title="Kendala Autentikasi" onClose={() => setErroMessage("")}>
+        <Modal type="erro" title="Problema de Autenticação" onClose={() => setErroMessage("")}>
           <div className="space-y-3">
             <p className="text-sm text-gray-300 whitespace-pre-wrap">{erroMessage}</p>
             <div className="text-xs text-gray-400 bg-dark-900 p-3 rounded-lg border border-dark-700">
-              💡 <strong>Solusi cepat:</strong> Jika browser tidak dapat abrindo popup atau redirect falha di remote VPS, gunakan mode <strong>Remote Callback Helper</strong> di bawah ini.
+              💡 <strong>Solução rápida:</strong> Jika browser tidak dapat abrindo popup atau redirect falha di remote VPS, gunakan mode <strong>Remote Callback Helper</strong> di bawah ini.
             </div>
           </div>
         </Modal>
@@ -302,12 +302,12 @@ export default function OAuth({ onNavigateTab }) {
               <div className="flex items-center gap-2">
                 <Laptop size={18} className="text-indigo-400" />
                 <h4 className="font-semibold text-white text-sm">
-                  Panduan Autentikasi Remote VPS (Jika Browser Laptop Menampilkan Koneksi Falha)
+                  Guia de Autenticação Remota VPS (se o navegador do laptop mostrar Falha de Conexão)
                 </h4>
               </div>
 
               <p className="text-xs text-gray-400 leading-relaxed">
-                Saat Você mengakses AGYBridge di VPS melalui IP publik, Google akan mencoba mengarahkan callback voltar ke <code>http://localhost:11451</code> di laptop Você. Salin tautan dari address bar jendela tersebut lalu tempel di bawah ini:
+                Ao acessar o AGYBridge no VPS via IP público, o Google tentará redirecionar o callback de volta para <code>http://localhost:11451</code> no seu laptop. Copie o link da barra de endereços daquela janela e cole abaixo:
               </p>
 
               <div className="space-y-3">
@@ -343,7 +343,7 @@ export default function OAuth({ onNavigateTab }) {
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-white">Menghubungkan ke Conta Google...</h3>
             <p className="text-xs text-gray-400 max-w-md mx-auto">
-              Por favor concluídokan proses login dan persetujuan conta di jendela popup yang telah terabrir.
+              Por favor, conclua o processo de login e consentimento da conta na janela popup já aberta.
             </p>
           </div>
 
