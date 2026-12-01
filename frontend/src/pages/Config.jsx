@@ -109,41 +109,41 @@ function LinesField({ value, onChange, placeholder }) {
 
 // 5 Kategori Terstruktur & Bersih
 const CATEGORIES = [
-  { id: "all", label: "Semua", icon: Sliders },
-  { id: "security", label: "Keamanan & Server", icon: Shield },
-  { id: "routing", label: "Jaringan & Routing", icon: Network },
-  { id: "modelos", label: "Modeloo & Respons", icon: Cpu },
-  { id: "stability", label: "Stabilitas & Retry", icon: RefreshCw },
-  { id: "logs", label: "Log & Analitik", icon: BarChart3 },
+  { id: "all", label: "Todos", icon: Sliders },
+  { id: "security", label: "Segurança & Servidor", icon: Shield },
+  { id: "routing", label: "Rede & Roteamento", icon: Network },
+  { id: "modelos", label: "Modelo & Resposta", icon: Cpu },
+  { id: "stability", label: "Estabilidade & Retry", icon: RefreshCw },
+  { id: "logs", label: "Log & Analítica", icon: BarChart3 },
 ];
 
 const CONFIG_GROUPS = [
   {
     category: "security",
-    title: "Konfigurasi Host & Kunci Akses",
+    title: "Configuração de Host & Chaves de Acesso",
     description: "Configurações de identidade de rede e senha de autorização de acesso à API e ao painel.",
     fields: [
       {
         key: "host",
-        label: "Host Binding Server",
+        label: "Vinculação de Host do Servidor",
         type: "text",
         note: "Use 0.0.0.0 para escutar todas as interfaces de rede (aplica após reinício)",
       },
       {
         key: "port",
-        label: "Port Layanan HTTP",
+        label: "Porta do Serviço HTTP",
         type: "number",
         note: "Porta do serviço web e gateway (aplica após reinício)",
       },
       {
         key: "api_password",
-        label: "Kunci Akses API (API Password)",
+        label: "Chave de Acesso à API (Senha da API)",
         type: "password_toggle",
         note: "Kunci akses Bearer token untuk endpoint OpenAI, Claude, dan Gemini",
       },
       {
         key: "panel_password",
-        label: "Senha Panel Web",
+        label: "Senha do Painel Web",
         type: "password_toggle",
         note: "Senha usada ao entrar no painel do dashboard",
       },
@@ -151,12 +151,12 @@ const CONFIG_GROUPS = [
   },
   {
     category: "security",
-    title: "Whitelist Alamat IP",
+    title: "Whitelist de Endereços IP",
     description: "Restrinja o acesso de entrada apenas a endereços IP ou sub-redes CIDR confiáveis.",
     fields: [
       {
         key: "ip_whitelist_enabled",
-        label: "Aktifkan Proteksi Whitelist IP",
+        label: "Ativar Proteção de Whitelist IP",
         type: "bool",
         note: "Se ativado, IPs fora da lista serão rejeitados diretamente (HTTP 403)",
       },
@@ -172,18 +172,18 @@ const CONFIG_GROUPS = [
   },
   {
     category: "security",
-    title: "Filter Kata Sensitif",
+    title: "Filtro de Palavras Sensíveis",
     description: "Evite que palavras ou frases específicas acionem limitações upstream.",
     fields: [
       {
         key: "sensitive_words_enabled",
-        label: "Aktifkan Filter Kata Sensitif",
+        label: "Ativar Filtro de Palavras Sensíveis",
         type: "bool",
         note: "Filtra palavras sensíveis no payload da pergunta antes de encaminhar",
       },
       {
         key: "sensitive_words",
-        label: "Daftar Kata Sensitif",
+        label: "Lista de Palavras Sensíveis",
         type: "textarea",
         showIf: (cfg) => !!cfg.sensitive_words_enabled,
         note: "Uma palavra/frase por linha (não diferencia maiúsculas/minúsculas)",

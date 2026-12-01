@@ -90,7 +90,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
           <div className="space-y-3">
             <div className="text-gray-300">
               <span className="text-amber-400">⚡</span>{" "}
-              <strong>Kompatibilitas Multi-Format:</strong> Mendukung format OpenAI, Gemini, dan Claude.
+              <strong>Kompatibilitas Multi-Format:</strong> Suporta os formatos OpenAI, Gemini e Claude.
             </div>
             <div className="text-gray-300">
               <span className="text-cyan-400">🔄</span>{" "}
@@ -102,21 +102,21 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
             </div>
             <div className="text-gray-300">
               <span className="text-purple-400">❄️</span>{" "}
-              <strong>Cooldown Tingkat Modeloo:</strong> Menangani erro 429 secara independen per família modelo.
+              <strong>Cooldown Tingkat Modeloo:</strong> Trata erro 429 de forma independente por família de modelo.
             </div>
           </div>
           <div className="space-y-3">
             <div className="text-gray-300">
               <span className="text-red-400">✂️</span>{" "}
-              <strong>Anti-Pemotongan Respons:</strong> Mencegah teks terpotong di tengah jalan pada respon panjang.
+              <strong>Anti-Pemotongan Respons:</strong> Evita que o texto seja cortado no meio em respostas longas.
             </div>
             <div className="text-gray-300">
               <span className="text-emerald-400">📊</span>{" "}
-              <strong>Log & Metrik Real-time:</strong> Pelacakan token, latensi, dan histori panggilan API lengkap.
+              <strong>Log & Metrik Real-time:</strong> Rastreamento de tokens, latência e histórico completo de chamadas de API.
             </div>
             <div className="text-gray-300">
               <span className="text-gray-400">📱</span>{" "}
-              <strong>Desain Responsif:</strong> Tampilan optimal di perangkat desktop maupun seluler.
+              <strong>Desain Responsif:</strong> Exibição otimizada em desktop e dispositivos móveis.
             </div>
           </div>
         </div>
@@ -145,7 +145,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
 
       {/* Catatan Atribusi Kecil */}
       <div className="text-center text-xs text-gray-500/80 pt-2 pb-4">
-        <span>AGYBridge • Fork dari </span>
+        <span>AGYBridge • Fork de </span>
         <a
           href="https://github.com/su-kaka/agy2api"
           target="_blank"
@@ -154,7 +154,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
         >
           agy2api <ExternalLink size={10} />
         </a>
-        <span> dengan modernisasi dan peningkatan performa • Lisensi MIT</span>
+        <span> com modernização e melhoria de desempenho • Licença MIT</span>
       </div>
     </div>
   );
