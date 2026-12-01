@@ -27,13 +27,13 @@ export default function Presets() {
     port: 7861,
     host: "0.0.0.0",
     default_local_base_url: "http://127.0.0.1:7861/",
-    models: [],
+    modelos: [],
   });
 
   const [activeAgent, setActiveAgent] = useState("cursor");
   const [urlMode, setUrlMode] = useState("local"); // 'local' | 'origin' | 'custom'
   const [customUrl, setCustomUrl] = useState("");
-  const [selectedModelo, setSelectedModelo] = useState("gemini-4-hydrogen-medium");
+  const [selectedModeloo, setSelectedModeloo] = useState("gemini-4-hydrogen-medium");
   const [showPassword, setShowPassword] = useState(false);
   const [enableCaveman, setEnableCaveman] = useState(false);
   const [copiedKey, setCopiedKey] = useState(null);
@@ -43,11 +43,11 @@ export default function Presets() {
     try {
       const res = await api.get("/config/presets");
       setConfigData(res.data);
-      if (res.data.models && res.data.models.length > 0) {
-        setSelectedModelo(res.data.models[0].id);
+      if (res.data.modelos && res.data.modelos.length > 0) {
+        setSelectedModeloo(res.data.modelos[0].id);
       }
     } catch (err) {
-      console.error("Falha memuat preset konfigurasi:", err);
+      console.erro("Falha carregando preset konfigurasi:", err);
     } finally {
       setLoading(false);
     }
@@ -101,12 +101,12 @@ export default function Presets() {
 
   // Templates generation
   const cursorRulesContent = `# Cursor Rules - AGYBridge Integration
-# Modelo: ${selectedModelo}
+# Modeloo: ${selectedModeloo}
 # Endpoint: ${v1Url}
 
 You are an expert AI software engineer connected via AGYBridge.
 - Code style: Modern, concise, and clean.
-- Always write high-quality code with proper error handling.
+- Always write high-quality code with proper erro handling.
 ${enableCaveman ? "- Mode Caveman: Kompres jawaban, hemat token, langsung beri solusi kode tanpa basa-basi berlebih." : ""}
 `;
 
@@ -114,7 +114,7 @@ ${enableCaveman ? "- Mode Caveman: Kompres jawaban, hemat token, langsung beri s
     {
       "cursor.general.customOpenAIBaseUrl": v1Url,
       "cursor.general.customOpenAIKey": apiKey,
-      "cursor.general.defaultModelo": selectedModelo,
+      "cursor.general.defaultModeloo": selectedModeloo,
     },
     null,
     2
@@ -123,7 +123,7 @@ ${enableCaveman ? "- Mode Caveman: Kompres jawaban, hemat token, langsung beri s
   const claudeCodeBash = `# Setup Claude Code CLI dengan AGYBridge
 export ANTHROPIC_BASE_URL="${v1Url}"
 export ANTHROPIC_AUTH_TOKEN="${apiKey}"
-export CLAUDE_MODEL="${selectedModelo}"
+export CLAUDE_MODEL="${selectedModeloo}"
 
 # Jalankan Claude Code di terminal proyek Você
 claude
@@ -132,7 +132,7 @@ claude
   const claudeCodePowerShell = `# Setup Claude Code di Windows PowerShell
 $env:ANTHROPIC_BASE_URL="${v1Url}"
 $env:ANTHROPIC_AUTH_TOKEN="${apiKey}"
-$env:CLAUDE_MODEL="${selectedModelo}"
+$env:CLAUDE_MODEL="${selectedModeloo}"
 
 # Jalankan Claude Code
 claude
@@ -143,8 +143,8 @@ claude
       "apiProvider": "openai-native",
       "openAiBaseUrl": v1Url,
       "openAiApiKey": apiKey,
-      "openAiModeloId": selectedModelo,
-      "customModeloId": selectedModelo,
+      "openAiModelooId": selectedModeloo,
+      "customModelooId": selectedModeloo,
     },
     null,
     2
@@ -152,40 +152,40 @@ claude
 
   const continueConfigJson = JSON.stringify(
     {
-      "models": [
+      "modelos": [
         {
-          "title": `AGYBridge - ${selectedModelo}`,
+          "title": `AGYBridge - ${selectedModeloo}`,
           "provider": "openai",
-          "model": selectedModelo,
+          "modelo": selectedModeloo,
           "apiKey": apiKey,
           "apiBase": v1Url,
         },
         {
           "title": "AGYBridge - Claude Sonnet 4.6",
           "provider": "openai",
-          "model": "claude-sonnet-4-6",
+          "modelo": "claude-sonnet-4-6",
           "apiKey": apiKey,
           "apiBase": v1Url,
         },
         {
           "title": "AGYBridge - Gemini 4 Hydrogen",
           "provider": "openai",
-          "model": "gemini-4-hydrogen-medium",
+          "modelo": "gemini-4-hydrogen-medium",
           "apiKey": apiKey,
           "apiBase": v1Url,
         },
         {
           "title": "AGYBridge - Gemini 3.8 Flash High",
           "provider": "openai",
-          "model": "gemini-3.8-flash-high",
+          "modelo": "gemini-3.8-flash-high",
           "apiKey": apiKey,
           "apiBase": v1Url,
         },
       ],
-      "tabAutocompleteModelo": {
+      "tabAutocompleteModeloo": {
         "title": "AGYBridge Autocomplete",
         "provider": "openai",
-        "model": "gemini-3.8-flash-high",
+        "modelo": "gemini-3.8-flash-high",
         "apiKey": apiKey,
         "apiBase": v1Url,
       },
@@ -194,7 +194,7 @@ claude
     2
   );
 
-  const aiderCommand = `aider --openai-api-base "${v1Url}" --openai-api-key "${apiKey}" --model "openai/${selectedModelo}"`;
+  const aiderCommand = `aider --openai-api-base "${v1Url}" --openai-api-key "${apiKey}" --modelo "openai/${selectedModeloo}"`;
 
   const pythonSdkSnippet = `from openai import OpenAI
 
@@ -205,7 +205,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="${selectedModelo}",
+    modelo="${selectedModeloo}",
     messages=[
         {"role": "system", "content": "Você adalah asisten AI yang cerdas dan solutif.${enableCaveman ? ' Mode Caveman: berikan jawaban ringkas & padat.' : ''}"},
         {"role": "user", "content": "Halo! Tuliskan contoh fungsi Python untuk parsing JSON."}
@@ -220,7 +220,7 @@ print(response.choices[0].message.content)
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${apiKey}" \\
   -d '{
-    "model": "${selectedModelo}",
+    "modelo": "${selectedModeloo}",
     "messages": [
       {"role": "user", "content": "Halo AGYBridge!"}
     ]
@@ -230,7 +230,7 @@ print(response.choices[0].message.content)
     return (
       <div className="flex flex-col items-center justify-center py-20 text-gray-400 gap-3">
         <Loader2 className="animate-spin text-purple-500" size={32} />
-        <p className="text-sm">Memuat preset konfigurasi agent...</p>
+        <p className="text-sm">Carregando preset konfigurasi agent...</p>
       </div>
     );
   }
@@ -251,7 +251,7 @@ print(response.choices[0].message.content)
               Preset Export Coding Agent
             </h2>
             <p className="text-sm text-gray-300 mt-1 max-w-2xl leading-relaxed">
-              Gunakan akun Google Antigravity Você langsung di Cursor, Claude Code, Cline, Continue.dev,
+              Gunakan conta Google Antigravity Você langsung di Cursor, Claude Code, Cline, Continue.dev,
               dan tool coding lainnya tanpa konfigurasi manual yang rumit.
             </p>
           </div>
@@ -348,22 +348,22 @@ print(response.choices[0].message.content)
           </div>
         </div>
 
-        {/* Modelo Default & Caveman */}
+        {/* Modeloo Default & Caveman */}
         <div className="card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
               <Cpu size={14} className="text-emerald-400" />
-              Pilihan Modelo Utama
+              Pilihan Modeloo Utama
             </label>
             <span className="text-[10px] text-emerald-400 font-medium">Auto-Failover</span>
           </div>
 
           <select
-            value={selectedModelo}
-            onChange={(e) => setSelectedModelo(e.target.value)}
+            value={selectedModeloo}
+            onChange={(e) => setSelectedModeloo(e.target.value)}
             className="w-full px-3 py-2 bg-dark-800 border border-dark-600 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
           >
-            {(configData.models || []).map((m) => (
+            {(configData.modelos || []).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} ({m.badge})
               </option>
@@ -452,7 +452,7 @@ print(response.choices[0].message.content)
                     <span className="w-4 h-4 rounded-full bg-purple-600/30 text-purple-300 flex items-center justify-center text-[10px]">1</span>
                     Abrir Settings Cursor
                   </div>
-                  <p className="text-gray-400">Tekan <kbd className="px-1 py-0.5 bg-dark-800 rounded text-gray-300">Ctrl/Cmd + Shift + J</kbd> lalu pilih tab <strong>Modelos</strong>.</p>
+                  <p className="text-gray-400">Tekan <kbd className="px-1 py-0.5 bg-dark-800 rounded text-gray-300">Ctrl/Cmd + Shift + J</kbd> lalu pilih tab <strong>Modeloos</strong>.</p>
                 </div>
 
                 <div className="bg-dark-900 border border-dark-700 p-3.5 rounded-xl space-y-1">
@@ -460,22 +460,22 @@ print(response.choices[0].message.content)
                     <span className="w-4 h-4 rounded-full bg-purple-600/30 text-purple-300 flex items-center justify-center text-[10px]">2</span>
                     Override OpenAI Base URL
                   </div>
-                  <p className="text-gray-400">Aktifkan <strong>OpenAI API Key</strong>, masukkan Base URL: <code className="text-purple-300">{v1Url}</code></p>
+                  <p className="text-gray-400">Aktifkan <strong>OpenAI API Key</strong>, insira Base URL: <code className="text-purple-300">{v1Url}</code></p>
                 </div>
 
                 <div className="bg-dark-900 border border-dark-700 p-3.5 rounded-xl space-y-1">
                   <div className="font-semibold text-purple-400 flex items-center gap-1.5">
                     <span className="w-4 h-4 rounded-full bg-purple-600/30 text-purple-300 flex items-center justify-center text-[10px]">3</span>
-                    Adicionar Modelo Kustom
+                    Adicionar Modeloo Kustom
                   </div>
-                  <p className="text-gray-400">Adicionarkan nama model: <code className="text-emerald-300 font-mono">{selectedModelo}</code> atau model lainnya.</p>
+                  <p className="text-gray-400">Adicionarkan nama modelo: <code className="text-emerald-300 font-mono">{selectedModeloo}</code> atau modelo lainnya.</p>
                 </div>
               </div>
 
               {/* Pratinjau .cursorrules */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs text-gray-400">
-                  <span>Pratinjau berkas <code>.cursorrules</code> (simpan di root project):</span>
+                  <span>Pratinjau berkas <code>.cursorrules</code> (salvar di root project):</span>
                 </div>
                 <pre className="bg-dark-900 border border-dark-700 rounded-xl p-4 text-xs font-mono text-gray-300 overflow-x-auto leading-relaxed">
                   {cursorRulesContent}
@@ -564,7 +564,7 @@ print(response.choices[0].message.content)
               <div className="bg-purple-900/20 border border-purple-500/20 rounded-xl p-3.5 text-xs text-gray-300 flex items-start gap-2.5">
                 <Sparkles size={16} className="text-purple-400 flex-shrink-0 mt-0.5" />
                 <p>
-                  <strong>Tips Claude Code:</strong> Você dapat menggunakan model <code>claude-sonnet-4-6</code> atau <code>gemini-3.8-flash-high</code>. AGYBridge secara transparan menerjemahkan format request dan response sehingga semua fitur Claude Code CLI berjalan mulus.
+                  <strong>Tips Claude Code:</strong> Você dapat menggunakan modelo <code>claude-sonnet-4-6</code> atau <code>gemini-3.8-flash-high</code>. AGYBridge secara transparan menerjemahkan format request dan response sehingga semua fitur Claude Code CLI berjalan mulus.
                 </p>
               </div>
             </div>
@@ -618,8 +618,8 @@ print(response.choices[0].message.content)
                   <div className="font-mono text-amber-300 font-semibold">{showPassword ? apiKey : "••••••••••••••••"}</div>
                 </div>
                 <div className="bg-dark-900 border border-dark-700 p-3 rounded-lg">
-                  <div className="text-gray-500 mb-1">Modelo ID:</div>
-                  <div className="font-mono text-emerald-300 font-semibold">{selectedModelo}</div>
+                  <div className="text-gray-500 mb-1">Modeloo ID:</div>
+                  <div className="font-mono text-emerald-300 font-semibold">{selectedModeloo}</div>
                 </div>
               </div>
 

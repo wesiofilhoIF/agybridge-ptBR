@@ -134,9 +134,9 @@ def filter_invalid_thinking_blocks(messages: List[Dict[str, Any]]) -> None:
     total_filtered = 0
 
     for msg in messages:
-        # Only process assistant and model messages
+        # Only process assistant and modelo messages
         role = msg.get("role", "")
-        if role not in ("assistant", "model"):
+        if role not in ("assistant", "modelo"):
             continue
 
         content = msg.get("content")
@@ -418,7 +418,7 @@ def convert_messages_to_contents(
     include_thinking: bool = True
 ) -> List[Dict[str, Any]]:
     """
-    Convert Anthropic messages[] to downstream contents[] (role: user/model, parts: []).
+    Convert Anthropic messages[] to downstream contents[] (role: user/modelo, parts: []).
 
     Args:
         messages: Anthropic format messages list
@@ -446,7 +446,7 @@ def convert_messages_to_contents(
         if role in ("system", "developer"):
             continue
 
-        gemini_role = "model" if role in ("assistant", "model") else "user"
+        gemini_role = "modelo" if role in ("assistant", "modelo") else "user"
         raw_content = msg.get("content", "")
 
         parts: List[Dict[str, Any]] = []
@@ -562,7 +562,7 @@ def reorganize_tool_messages(contents: List[Dict[str, Any]]) -> List[Dict[str, A
 
         if isinstance(part, dict) and "functionCall" in part:
             tool_id = (part.get("functionCall") or {}).get("id")
-            new_contents.append({"role": "model", "parts": [part]})
+            new_contents.append({"role": "modelo", "parts": [part]})
 
             if tool_id is not None and str(tool_id) in tool_results:
                 new_contents.append({"role": "user", "parts": [tool_results[str(tool_id)]]})
@@ -586,9 +586,9 @@ def convert_tool_choice_to_tool_config(tool_choice: Any) -> Optional[Dict[str, A
 
     Args:
         tool_choice: Anthropic format tool_choice
-            - {"type": "auto"}: Model decides whether to call tools
-            - {"type": "any"}: Model must call a tool
-            - {"type": "tool", "name": "tool_name"}: Model must call specified tool
+            - {"type": "auto"}: Modelo decides whether to call tools
+            - {"type": "any"}: Modelo must call a tool
+            - {"type": "tool", "name": "tool_name"}: Modelo must call specified tool
 
     Returns:
         Gemini format toolConfig, or None if invalid
@@ -722,7 +722,7 @@ async def anthropic_to_gemini_request(payload: Dict[str, Any]) -> Dict[str, Any]
 
     for content in contents:
         role = content.get("role", "")
-        if role == "model":
+        if role == "modelo":
             parts = content.get("parts", [])
             if isinstance(parts, list):
                 remove_trailing_unsigned_thinking(parts)
@@ -754,7 +754,7 @@ async def anthropic_to_gemini_request(payload: Dict[str, Any]) -> Dict[str, Any]
 
 def gemini_to_anthropic_response(
     gemini_response: Dict[str, Any],
-    model: str,
+    modelo: str,
     status_code: int = 200
 ) -> Dict[str, Any]:
     """
@@ -762,7 +762,7 @@ def gemini_to_anthropic_response(
 
     Args:
         gemini_response: Gemini response dictionary
-        model: Model name
+        modelo: Modelo name
         status_code: HTTP status code (default 200)
 
     Returns:
@@ -862,7 +862,7 @@ def gemini_to_anthropic_response(
         "id": message_id,
         "type": "message",
         "role": "assistant",
-        "model": model,
+        "modelo": modelo,
         "content": content,
         "stop_reason": stop_reason,
         "stop_sequence": None,
@@ -872,7 +872,7 @@ def gemini_to_anthropic_response(
 
 async def gemini_stream_to_anthropic_stream(
     gemini_stream: AsyncIterator[bytes],
-    model: str,
+    modelo: str,
     status_code: int = 200
 ) -> AsyncIterator[bytes]:
     """
@@ -880,7 +880,7 @@ async def gemini_stream_to_anthropic_stream(
 
     Args:
         gemini_stream: Gemini format streaming response (bytes iterator)
-        model: Model name
+        modelo: Modelo name
         status_code: HTTP status code (default 200)
 
     Yields:
@@ -935,9 +935,9 @@ async def gemini_stream_to_anthropic_stream(
     try:
         async for chunk in gemini_stream:
             if isinstance(chunk, Response):
-                log.warning(f"[GEMINI_TO_ANTHROPIC] Received Response object with status: {chunk.status_code}, forwarding error")
-                error_content = chunk.body if isinstance(chunk.body, bytes) else chunk.body.encode('utf-8')
-                yield error_content
+                log.warning(f"[GEMINI_TO_ANTHROPIC] Received Response object with status: {chunk.status_code}, forwarding erro")
+                erro_content = chunk.body if isinstance(chunk.body, bytes) else chunk.body.encode('utf-8')
+                yield erro_content
                 return
 
             log.debug(f"[GEMINI_TO_ANTHROPIC] Raw chunk: {chunk[:200] if chunk else b''}")
@@ -958,10 +958,10 @@ async def gemini_stream_to_anthropic_stream(
             log.debug(f"[GEMINI_TO_ANTHROPIC] Parsing JSON: {raw[:200]}")
 
             try:
-                data = json.loads(raw.decode('utf-8', errors='ignore'))
+                data = json.loads(raw.decode('utf-8', erros='ignore'))
                 log.debug(f"[GEMINI_TO_ANTHROPIC] Parsed data: {json.dumps(data, ensure_ascii=False)[:300]}")
             except Exception as e:
-                log.warning(f"[GEMINI_TO_ANTHROPIC] JSON parse error: {e}")
+                log.warning(f"[GEMINI_TO_ANTHROPIC] JSON parse erro: {e}")
                 continue
 
             if "response" in data:
@@ -999,7 +999,7 @@ async def gemini_stream_to_anthropic_stream(
                             "id": message_id,
                             "type": "message",
                             "role": "assistant",
-                            "model": model,
+                            "modelo": modelo,
                             "content": [],
                             "stop_reason": None,
                             "stop_sequence": None,
@@ -1196,7 +1196,7 @@ async def gemini_stream_to_anthropic_stream(
         yield _sse_event("message_stop", {"type": "message_stop"})
 
     except Exception as e:
-        log.error(f"[ANTHROPIC] Streaming conversion failed: {e}")
+        log.erro(f"[ANTHROPIC] Streaming conversion failed: {e}")
         if not message_start_sent:
             yield _sse_event(
                 "message_start",
@@ -1206,7 +1206,7 @@ async def gemini_stream_to_anthropic_stream(
                         "id": message_id,
                         "type": "message",
                         "role": "assistant",
-                        "model": model,
+                        "modelo": modelo,
                         "content": [],
                         "stop_reason": None,
                         "stop_sequence": None,
@@ -1215,6 +1215,6 @@ async def gemini_stream_to_anthropic_stream(
                 },
             )
         yield _sse_event(
-            "error",
-            {"type": "error", "error": {"type": "api_error", "message": str(e)}},
+            "erro",
+            {"type": "erro", "erro": {"type": "api_erro", "message": str(e)}},
         )

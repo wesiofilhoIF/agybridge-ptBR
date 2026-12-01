@@ -6,7 +6,7 @@ import api from "../api";
 export default function Login({ onSuccess }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setErro] = useState("");
+  const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -19,7 +19,7 @@ export default function Login({ onSuccess }) {
       localStorage.setItem("panelToken", res.data.token);
       onSuccess();
     } catch (err) {
-      setErro(err.response?.data?.detail || "Falha masuk");
+      setErro(err.response?.data?.detail || "Falha entrar");
     } finally {
       setLoading(false);
     }
@@ -41,9 +41,9 @@ export default function Login({ onSuccess }) {
         <div className="card">
           <h2 className="text-xl font-semibold mb-6 text-center">Entrar ke Panel Kontrol</h2>
 
-          {error && (
+          {erro && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg mb-4">
-              {error}
+              {erro}
             </div>
           )}
 

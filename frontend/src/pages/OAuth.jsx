@@ -21,12 +21,12 @@ import Modal from "../components/Modal";
 import api from "../api";
 
 export default function OAuth({ onNavigateTab }) {
-  const [status, setStatus] = useState("idle"); // 'idle' | 'authenticating' | 'success' | 'error'
+  const [status, setStatus] = useState("idle"); // 'idle' | 'authenticating' | 'success' | 'erro'
   const [authUrl, setAuthUrl] = useState("");
   const [callbackUrl, setCallbackUrl] = useState("");
   const [showRemoteHelper, setShowRemoteHelper] = useState(false);
   const [successData, setSuccessData] = useState(null);
-  const [errorMessage, setErroMessage] = useState("");
+  const [erroMessage, setErroMessage] = useState("");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [currentStep, setCurrentStep] = useState(1); // 1: init, 2: wait google, 3: storing
 
@@ -53,7 +53,7 @@ export default function OAuth({ onNavigateTab }) {
             handleAuthSuccess(res.data);
           }
         } catch (err) {
-          console.error("Falha finalisasi callback setelah postMessage:", err);
+          console.erro("Falha finalisasi callback setelah postMessage:", err);
         }
       }
     };
@@ -104,8 +104,8 @@ export default function OAuth({ onNavigateTab }) {
         attempts += 1;
         if (attempts > maxAttempts) {
           clearInterval(pollIntervalRef.current);
-          setStatus("error");
-          setErroMessage("Waktu tunggu autentikasi habis (90 detik). Por favor coba lagi.");
+          setStatus("erro");
+          setErroMessage("Waktu aguarde autentikasi habis (90 detik). Por favor coba lagi.");
           return;
         }
 
@@ -117,15 +117,15 @@ export default function OAuth({ onNavigateTab }) {
             handleAuthSuccess(callbackRes.data);
           }
         } catch (err) {
-          // Masih menunggu, abaikan 400 error sementara sampai selesai
-          const detail = err.response?.data?.detail || err.response?.data?.error || "";
+          // Masih menunggu, abaikan 400 erro sementara sampai concluído
+          const detail = err.response?.data?.detail || err.response?.data?.erro || "";
           if (detail.includes("Alur autentikasi tidak ditemukan")) {
             // Flow mungkin belum diinisialisasi atau sudah kadaluarsa
           }
         }
       }, 1500);
     } catch (err) {
-      setStatus("error");
+      setStatus("erro");
       setErroMessage(
         err.response?.data?.detail || "Falha menghubungi server untuk memulai autentikasi Google."
       );
@@ -147,7 +147,7 @@ export default function OAuth({ onNavigateTab }) {
       });
       handleAuthSuccess(res.data);
     } catch (err) {
-      setStatus("error");
+      setStatus("erro");
       setErroMessage(
         err.response?.data?.detail || "Falha memproses kredensial dari URL callback yang ditempel."
       );
@@ -202,8 +202,8 @@ export default function OAuth({ onNavigateTab }) {
               One-Click Google Authentication
             </h2>
             <p className="text-sm text-gray-300 max-w-2xl leading-relaxed">
-              Hubungkan akun Google Antigravity Você hanya dengan 1-klik. Kredensial, refresh token,
-              dan Project ID otomatis diverifikasi dan langsung tersimpan ke database proxy.
+              Hubungkan conta Google Antigravity Você hanya dengan 1-klik. Kredensial, refresh token,
+              dan Project ID otomatis diverifikasi dan langsung tersalvar ke database proxy.
             </p>
           </div>
 
@@ -220,12 +220,12 @@ export default function OAuth({ onNavigateTab }) {
       </div>
 
       {/* Modal Pesan Erro jika terjadi kendala */}
-      {errorMessage && (
-        <Modal type="error" title="Kendala Autentikasi" onClose={() => setErroMessage("")}>
+      {erroMessage && (
+        <Modal type="erro" title="Kendala Autentikasi" onClose={() => setErroMessage("")}>
           <div className="space-y-3">
-            <p className="text-sm text-gray-300 whitespace-pre-wrap">{errorMessage}</p>
+            <p className="text-sm text-gray-300 whitespace-pre-wrap">{erroMessage}</p>
             <div className="text-xs text-gray-400 bg-dark-900 p-3 rounded-lg border border-dark-700">
-              💡 <strong>Solusi cepat:</strong> Jika browser tidak dapat membuka popup atau redirect gagal di remote VPS, gunakan mode <strong>Remote Callback Helper</strong> di bawah ini.
+              💡 <strong>Solusi cepat:</strong> Jika browser tidak dapat abrindo popup atau redirect falha di remote VPS, gunakan mode <strong>Remote Callback Helper</strong> di bawah ini.
             </div>
           </div>
         </Modal>
@@ -242,7 +242,7 @@ export default function OAuth({ onNavigateTab }) {
             <div className="max-w-md mx-auto space-y-2">
               <h3 className="text-xl font-bold text-white">Hubungkan Conta Google Você</h3>
               <p className="text-sm text-gray-400 leading-relaxed">
-                Klik tombol di bawah ini. Jendela resmi Google akan terbuka untuk meminta izin akun Antigravity. Setelah Você setujui, akun langsung aktif tanpa unduh file JSON.
+                Klik tombol di bawah ini. Jendela resmi Google akan terabrir untuk meminta izin conta Antigravity. Setelah Você setujui, conta langsung aktif tanpa baixar file JSON.
               </p>
             </div>
 
@@ -307,7 +307,7 @@ export default function OAuth({ onNavigateTab }) {
               </div>
 
               <p className="text-xs text-gray-400 leading-relaxed">
-                Saat Você mengakses AGYBridge di VPS melalui IP publik, Google akan mencoba mengarahkan callback kembali ke <code>http://localhost:11451</code> di laptop Você. Salin tautan dari address bar jendela tersebut lalu tempel di bawah ini:
+                Saat Você mengakses AGYBridge di VPS melalui IP publik, Google akan mencoba mengarahkan callback voltar ke <code>http://localhost:11451</code> di laptop Você. Salin tautan dari address bar jendela tersebut lalu tempel di bawah ini:
               </p>
 
               <div className="space-y-3">
@@ -343,7 +343,7 @@ export default function OAuth({ onNavigateTab }) {
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-white">Menghubungkan ke Conta Google...</h3>
             <p className="text-xs text-gray-400 max-w-md mx-auto">
-              Por favor selesaikan proses login dan persetujuan akun di jendela popup yang telah terbuka.
+              Por favor concluídokan proses login dan persetujuan conta di jendela popup yang telah terabrir.
             </p>
           </div>
 
@@ -371,7 +371,7 @@ export default function OAuth({ onNavigateTab }) {
             </div>
           </div>
 
-          {/* Opsi Tautan Terbuka Manual */}
+          {/* Opsi Tautan Aberto Manual */}
           {authUrl && (
             <div className="pt-4 border-t border-dark-700 space-y-3">
               <div className="text-xs text-gray-400">
@@ -404,7 +404,7 @@ export default function OAuth({ onNavigateTab }) {
               onClick={() => setShowRemoteHelper(!showRemoteHelper)}
               className="text-xs text-purple-400 hover:text-purple-300 underline"
             >
-              Menggunakan Remote VPS &amp; popup gagal redirect? Klik di sini untuk tempel callback URL
+              Menggunakan Remote VPS &amp; popup falha redirect? Klik di sini untuk tempel callback URL
             </button>
           </div>
 
@@ -429,7 +429,7 @@ export default function OAuth({ onNavigateTab }) {
         </div>
       )}
 
-      {/* TAMPILAN STATUS: 3. SUCCESS (KARTU SUKSES & TINDAKAN SELANJUTNYA) */}
+      {/* TAMPILAN STATUS: 3. SUCCESS (KARTU SUKSES & TINDAKAN PRÓXIMO) */}
       {status === "success" && (
         <div className="card p-8 space-y-6 max-w-xl mx-auto border-emerald-500/40 bg-gradient-to-b from-dark-800 to-dark-900 shadow-2xl">
           <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400 shadow-lg shadow-emerald-500/20">
@@ -439,7 +439,7 @@ export default function OAuth({ onNavigateTab }) {
           <div className="text-center space-y-1">
             <h3 className="text-xl font-bold text-white">Conta Google Sucesso Terhubung!</h3>
             <p className="text-xs text-gray-400">
-              Kredensial dan refresh token telah disimpan dengan aman ke database AGYBridge.
+              Kredensial dan refresh token telah salvo dengan aman ke database AGYBridge.
             </p>
           </div>
 

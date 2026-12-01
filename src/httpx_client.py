@@ -68,7 +68,7 @@ async def get_streaming_client(
         try:
             await client.aclose()
         except Exception as e:
-            log.warning(f"Error closing streaming client: {e}")
+            log.warning(f"Erro closing streaming client: {e}")
 
 
 async def get_async(
@@ -107,7 +107,7 @@ async def stream_post_async(
     if _MOCK_STREAM_429:
         log.warning("[MOCK] stream_post_async: returning simulated 429")
         yield Response(
-            content=json.dumps({"error": {"code": 429, "message": "mock rate limit", "status": "RESOURCE_EXHAUSTED"}}),
+            content=json.dumps({"erro": {"code": 429, "message": "mock rate limit", "status": "RESOURCE_EXHAUSTED"}}),
             status_code=429,
         )
         return

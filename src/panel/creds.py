@@ -20,7 +20,7 @@ from src.credential_manager import (
     remove_credential,
     set_cred_disabled,
 )
-from src.models import (
+from src.modelos import (
     CredFileActionRequest,
     CredFileBatchActionRequest
 )
@@ -57,7 +57,7 @@ async def _import_single_credential(data: Dict[str, Any]) -> Dict[str, Any]:
     try:
         refresh_token = (data.get("refresh_token") or "").strip()
         if not refresh_token:
-            return {"status": "error", "message": "refresh_token tidak ditemukan"}
+            return {"status": "erro", "message": "refresh_token tidak ditemukan"}
 
         email = (data.get("email") or "").strip().lower() or None
         tier = (data.get("tier") or "").strip().lower() or None
@@ -89,18 +89,18 @@ async def _import_single_credential(data: Dict[str, Any]) -> Dict[str, Any]:
             try:
                 await creds.refresh()
             except Exception as e:
-                return {"status": "error", "message": f"refresh_token tidak valid: {str(e)[:200]}"}
+                return {"status": "erro", "message": f"refresh_token tidak valid: {str(e)[:200]}"}
 
         if not creds.access_token:
-            return {"status": "error", "message": "refresh_token tidak valid: gagal memperoleh access_token"}
+            return {"status": "erro", "message": "refresh_token tidak valid: falha memperoleh access_token"}
 
         if not email:
             try:
                 email = await get_user_email(creds)
             except Exception as e:
-                log.warning(f"Gagal mengambil email: {e}")
+                log.warning(f"Falha mengambil email: {e}")
         if not email:
-            return {"status": "error", "message": "Gagal mendapatkan alamat email dari akun"}
+            return {"status": "erro", "message": "Falha mendapatkan alamat email dari conta"}
 
         if not project_id or not tier:
             try:
@@ -115,7 +115,7 @@ async def _import_single_credential(data: Dict[str, Any]) -> Dict[str, Any]:
                 if not tier:
                     tier = fetched_tier
             except Exception as e:
-                log.warning(f"Gagal mengambil project_id/tier: {e}")
+                log.warning(f"Falha mengambil project_id/tier: {e}")
 
         if not project_id:
             log.warning(f"Import {email}: project_id fallback aicode-consumers")
@@ -136,11 +136,11 @@ async def _import_single_credential(data: Dict[str, Any]) -> Dict[str, Any]:
             "status": "success",
             "email": email,
             "tier": tier,
-            "message": "Berhasil mengimpor kredensial",
+            "message": "Sucesso mengimpor kredensial",
         }
 
     except Exception as e:
-        return {"status": "error", "message": f"Gagal memproses: {str(e)[:200]}"}
+        return {"status": "erro", "message": f"Falha memproses: {str(e)[:200]}"}
 
 
 # =============================================================================
@@ -171,7 +171,7 @@ async def extract_json_files_from_zip(zip_file: UploadFile) -> List[dict]:
 
                         try:
                             content_str = content.decode("utf-8")
-                        except UnicodeDecodeError:
+                        except UnicodeDecodeErro:
                             log.warning(f"Skipping incorrectly encoded file: {json_filename}")
                             continue
 
@@ -179,7 +179,7 @@ async def extract_json_files_from_zip(zip_file: UploadFile) -> List[dict]:
                         files_data.append({"filename": filename, "content": content_str})
 
                 except Exception as e:
-                    log.warning(f"Error processing {json_filename} from ZIP: {e}")
+                    log.warning(f"Erro processing {json_filename} from ZIP: {e}")
                     continue
 
         log.info(f"Extracted {len(files_data)} valid JSON files from ZIP")
@@ -190,14 +190,14 @@ async def extract_json_files_from_zip(zip_file: UploadFile) -> List[dict]:
     except Exception as e:
         if isinstance(e, HTTPException):
             raise
-        log.error(f"Failed to process ZIP file: {e}")
-        raise HTTPException(status_code=500, detail=f"Gagal memproses berkas ZIP: {str(e)}")
+        log.erro(f"Failed to process ZIP file: {e}")
+        raise HTTPException(status_code=500, detail=f"Falha memproses berkas ZIP: {str(e)}")
 
 
 async def upload_credentials_common(files: List[UploadFile]) -> JSONResponse:
     """Batch import credentials from JSON/ZIP files."""
     if not files:
-        raise HTTPException(status_code=400, detail="Silakan pilih berkas untuk diunggah")
+        raise HTTPException(status_code=400, detail="Por favor pilih berkas untuk enviado")
 
     if len(files) > 100:
         raise HTTPException(
@@ -222,7 +222,7 @@ async def upload_credentials_common(files: List[UploadFile]) -> JSONResponse:
             content = b"".join(content_chunks)
             try:
                 content_str = content.decode("utf-8")
-            except UnicodeDecodeError:
+            except UnicodeDecodeErro:
                 raise HTTPException(
                     status_code=400, detail=f"Encoding berkas {file.filename} tidak didukung"
                 )
@@ -246,23 +246,23 @@ async def upload_credentials_common(files: List[UploadFile]) -> JSONResponse:
                 if not isinstance(data, dict):
                     return {
                         "filename": file_data["filename"],
-                        "status": "error",
+                        "status": "erro",
                         "message": "Format JSON tidak valid: tingkat teratas harus berupa objek",
                     }
                 result = await _import_single_credential(data)
                 result["filename"] = file_data["filename"]
                 return result
-            except json.JSONDecodeError as e:
+            except json.JSONDecodeErro as e:
                 return {
                     "filename": file_data["filename"],
-                    "status": "error",
-                    "message": f"Kesalahan parsing JSON: {str(e)}",
+                    "status": "erro",
+                    "message": f"Erro parsing JSON: {str(e)}",
                 }
             except Exception as e:
                 return {
                     "filename": file_data["filename"],
-                    "status": "error",
-                    "message": f"Gagal memproses: {str(e)[:200]}",
+                    "status": "erro",
+                    "message": f"Falha memproses: {str(e)[:200]}",
                 }
 
         log.info(f"Processing batch of {len(batch_files)} credentials concurrently...")
@@ -275,7 +275,7 @@ async def upload_credentials_common(files: List[UploadFile]) -> JSONResponse:
                 all_results.append(
                     {
                         "filename": "unknown",
-                        "status": "error",
+                        "status": "erro",
                         "message": f"Eksepsi pemrosesan: {str(result)[:200]}",
                     }
                 )
@@ -298,14 +298,14 @@ async def upload_credentials_common(files: List[UploadFile]) -> JSONResponse:
             "uploaded_count": total_success,
             "total_count": len(files_data),
             "results": all_results,
-            "message": f"Impor massal selesai: Berhasil {total_success}/{len(files_data)} kredensial",
+            "message": f"Impor massal concluído: Sucesso {total_success}/{len(files_data)} kredensial",
         }
     )
 
 
 async def get_creds_status_common(
     offset: int, limit: int, status_filter: str,
-    error_code_filter: str = None, cooldown_filter: str = None, tier_filter: str = None
+    erro_code_filter: str = None, cooldown_filter: str = None, tier_filter: str = None
 ) -> JSONResponse:
     """Retrieve credentials summary with pagination and filters."""
     if offset < 0:
@@ -324,7 +324,7 @@ async def get_creds_status_common(
         offset=offset,
         limit=limit,
         status_filter=status_filter,
-        error_code_filter=error_code_filter if error_code_filter and error_code_filter != "all" else None,
+        erro_code_filter=erro_code_filter if erro_code_filter and erro_code_filter != "all" else None,
         cooldown_filter=cooldown_filter if cooldown_filter and cooldown_filter != "all" else None,
         tier_filter=tier_filter if tier_filter and tier_filter != "all" else None
     )
@@ -375,7 +375,7 @@ async def download_all_creds_common() -> Response:
                 zip_file.writestr(f"{email}.json", content)
                 success_count += 1
             except Exception as e:
-                log.warning(f"Error exporting credential {email}: {e}")
+                log.warning(f"Erro exporting credential {email}: {e}")
                 continue
 
     log.info(f"Packaging complete: {success_count}/{len(emails)} credentials packaged")
@@ -426,7 +426,7 @@ async def verify_credential_project_common(email: str) -> JSONResponse:
 
     state_update = {
         "disabled": False,
-        "error_codes": [],
+        "erro_codes": [],
         "tier": subscription_tier,
         "project_id": project_id,
     }
@@ -440,7 +440,7 @@ async def verify_credential_project_common(email: str) -> JSONResponse:
         "email": email,
         "project_id": project_id,
         "subscription_tier": subscription_tier,
-        "message": "Verifikasi berhasil! Status dinonaktifkan telah dicabut dan kode error dibersihkan",
+        "message": "Verifikasi sucesso! Status dinonaktifkan telah dicabut dan kode erro dibersihkan",
     })
 
 
@@ -459,7 +459,7 @@ async def upload_credentials(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengunggah kredensial: {e}")
+        log.erro(f"Falha enviando kredensial: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -469,7 +469,7 @@ async def get_creds_status(
     offset: int = 0,
     limit: int = 50,
     status_filter: str = "all",
-    error_code_filter: str = "all",
+    erro_code_filter: str = "all",
     cooldown_filter: str = "all",
     tier_filter: str = "all"
 ):
@@ -477,14 +477,14 @@ async def get_creds_status(
     try:
         return await get_creds_status_common(
             offset, limit, status_filter,
-            error_code_filter=error_code_filter,
+            erro_code_filter=erro_code_filter,
             cooldown_filter=cooldown_filter,
             tier_filter=tier_filter
         )
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal memuat status kredensial: {e}")
+        log.erro(f"Falha carregando status kredensial: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -503,20 +503,20 @@ async def creds_action(
         if action == "enable":
             result = await set_cred_disabled(email, False)
             if result:
-                return JSONResponse(content={"message": f"Kredensial {email} berhasil diaktifkan"})
-            raise HTTPException(status_code=500, detail="Gagal mengaktifkan kredensial, akun mungkin tidak ditemukan")
+                return JSONResponse(content={"message": f"Kredensial {email} sucesso diaktifkan"})
+            raise HTTPException(status_code=500, detail="Falha mengaktifkan kredensial, conta mungkin tidak ditemukan")
 
         elif action == "disable":
             result = await set_cred_disabled(email, True)
             if result:
-                return JSONResponse(content={"message": f"Kredensial {email} berhasil dinonaktifkan"})
-            raise HTTPException(status_code=500, detail="Gagal menonaktifkan kredensial, akun mungkin tidak ditemukan")
+                return JSONResponse(content={"message": f"Kredensial {email} sucesso dinonaktifkan"})
+            raise HTTPException(status_code=500, detail="Falha menonaktifkan kredensial, conta mungkin tidak ditemukan")
 
         elif action == "delete":
             success = await remove_credential(email)
             if success:
-                return JSONResponse(content={"message": f"Kredensial {email} berhasil dihapus"})
-            raise HTTPException(status_code=500, detail="Gagal menghapus kredensial")
+                return JSONResponse(content={"message": f"Kredensial {email} sucesso excluído"})
+            raise HTTPException(status_code=500, detail="Falha excluindo kredensial")
 
         else:
             raise HTTPException(status_code=400, detail="Tipe operasi tidak valid")
@@ -524,7 +524,7 @@ async def creds_action(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengeksekusi operasi kredensial: {e}")
+        log.erro(f"Falha mengeksekusi operasi kredensial: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -544,7 +544,7 @@ async def creds_batch_action(
         log.info(f"Executing batch action '{action}' on {len(emails)} credentials")
 
         success_count = 0
-        errors = []
+        erros = []
 
         for email in emails:
             try:
@@ -558,31 +558,31 @@ async def creds_batch_action(
                     if await remove_credential(email):
                         success_count += 1
                     else:
-                        errors.append(f"{email}: Gagal menghapus")
+                        erros.append(f"{email}: Falha excluindo")
                         continue
                 else:
-                    errors.append(f"{email}: Tipe tindakan tidak valid")
+                    erros.append(f"{email}: Tipe tindakan tidak valid")
                     continue
             except Exception as e:
-                log.error(f"Error handling {email}: {e}")
-                errors.append(f"{email}: Gagal memproses - {str(e)}")
+                log.erro(f"Erro handling {email}: {e}")
+                erros.append(f"{email}: Falha memproses - {str(e)}")
                 continue
 
-        result_message = f"Operasi massal selesai: Berhasil memproses {success_count}/{len(emails)} kredensial"
-        if errors:
-            result_message += "\nRincian error:\n" + "\n".join(errors)
+        result_message = f"Operasi massal concluído: Sucesso memproses {success_count}/{len(emails)} kredensial"
+        if erros:
+            result_message += "\nRincian erro:\n" + "\n".join(erros)
 
         return JSONResponse(content={
             "success_count": success_count,
             "total_count": len(emails),
-            "errors": errors,
+            "erros": erros,
             "message": result_message,
         })
 
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal menjalankan operasi massal: {e}")
+        log.erro(f"Falha menjalankan operasi massal: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -619,7 +619,7 @@ async def export_credential(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengekspor kredensial: {e}")
+        log.erro(f"Falha mengekspor kredensial: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -631,7 +631,7 @@ async def download_all_creds(token: str = Depends(verify_panel_token)):
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengunduh arsip kredensial: {e}")
+        log.erro(f"Falha baixando arsip kredensial: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -646,25 +646,25 @@ async def verify_credential_project(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal memverifikasi kredensial {email}: {e}")
-        raise HTTPException(status_code=500, detail=f"Verifikasi gagal: {str(e)}")
+        log.erro(f"Falha memverifikasi kredensial {email}: {e}")
+        raise HTTPException(status_code=500, detail=f"Verifikasi falha: {str(e)}")
 
 
-@router.get("/errors/{email}")
-async def get_credential_errors(
+@router.get("/erros/{email}")
+async def get_credential_erros(
     email: str,
     token: str = Depends(verify_panel_token)
 ):
-    """Retrieve error history and diagnostic logs for credential."""
+    """Retrieve erro history and diagnostic logs for credential."""
     try:
         database = await get_database()
-        error_info = await database.get_credential_errors(email)
-        return JSONResponse(content=error_info)
+        erro_info = await database.get_credential_erros(email)
+        return JSONResponse(content=erro_info)
 
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengambil rincian error {email}: {e}")
+        log.erro(f"Falha mengambil rincian erro {email}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -673,7 +673,7 @@ async def get_credential_quota(
     email: str,
     token: str = Depends(verify_panel_token)
 ):
-    """Query remaining quota and model limits for credential."""
+    """Query remaining quota and modelo limits for credential."""
     try:
         database = await get_database()
         credential_data = await database.get_credential(email)
@@ -699,7 +699,7 @@ async def get_credential_quota(
             result = {
                 "success": True,
                 "email": email,
-                "models": quota_info.get("models", {})
+                "modelos": quota_info.get("modelos", {})
             }
             for extra_key in ("minResetDays", "accountTier", "isPro", "quotaGroups", "source"):
                 if extra_key in quota_info:
@@ -711,15 +711,15 @@ async def get_credential_quota(
                 content={
                     "success": False,
                     "email": email,
-                    "error": quota_info.get("error", "Kesalahan tidak diketahui")
+                    "erro": quota_info.get("erro", "Erro tidak diketahui")
                 }
             )
 
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal mengambil informasi kuota {email}: {e}")
-        raise HTTPException(status_code=500, detail=f"Gagal memperoleh kuota: {str(e)}")
+        log.erro(f"Falha mengambil informação cota {email}: {e}")
+        raise HTTPException(status_code=500, detail=f"Falha memperoleh cota: {str(e)}")
 
 
 @router.post("/test/{email}")
@@ -728,7 +728,7 @@ async def test_credential(
     _token: str = Depends(verify_panel_token)
 ):
     """
-    Test live connectivity for credential against internal model endpoint.
+    Test live connectivity for credential against internal modelo endpoint.
     """
     try:
         database = await get_database()
@@ -752,14 +752,14 @@ async def test_credential(
         if not project_id:
             raise HTTPException(status_code=400, detail="Kredensial tidak memiliki project ID")
 
-        test_model = "gemini-2.5-flash-lite"
+        test_modelo = "gemini-2.5-flash-lite"
         api_base_url = await get_antigravity_api_url()
         headers = build_antigravity_headers(access_token)
 
         response = await post_async(
             url=f"{api_base_url}/v1internal:generateContent",
             json={
-                "model": test_model,
+                "modelo": test_modelo,
                 "project": project_id,
                 "request": {
                     "contents": [{"role": "user", "parts": [{"text": "hi"}]}]
@@ -775,8 +775,8 @@ async def test_credential(
             log.info(f"Credential test succeeded: {email} (status={status_code})")
             if status_code == 200:
                 await database.update_credential_state(email, {
-                    "error_codes": [],
-                    "error_messages": {}
+                    "erro_codes": [],
+                    "erro_messages": {}
                 })
 
             return JSONResponse(
@@ -784,33 +784,33 @@ async def test_credential(
                 content={
                     "success": True,
                     "status_code": status_code,
-                    "message": "Uji coba berhasil",
+                    "message": "Uji coba sucesso",
                     "email": email
                 }
             )
         else:
             log.warning(f"Credential test failed: {email} (status={status_code})")
             try:
-                error_text = response.text if hasattr(response, "text") else ""
-                error_codes = [status_code]
-                error_messages = {str(status_code): error_text if error_text else f"HTTP {status_code}"}
+                erro_text = response.text if hasattr(response, "text") else ""
+                erro_codes = [status_code]
+                erro_messages = {str(status_code): erro_text if erro_text else f"HTTP {status_code}"}
 
                 await database.update_credential_state(email, {
-                    "error_codes": error_codes,
-                    "error_messages": error_messages
+                    "erro_codes": erro_codes,
+                    "erro_messages": erro_messages
                 })
             except Exception as e:
-                log.error(f"Failed to record test error: {e}")
+                log.erro(f"Failed to record test erro: {e}")
 
-        error_text = response.text if hasattr(response, "text") else ""
+        erro_text = response.text if hasattr(response, "text") else ""
 
         return JSONResponse(
             status_code=status_code,
             content={
                 "success": False,
                 "status_code": status_code,
-                "message": f"Uji coba gagal: HTTP {status_code}",
-                "error": error_text,
+                "message": f"Uji coba falha: HTTP {status_code}",
+                "erro": erro_text,
                 "email": email
             }
         )
@@ -818,8 +818,8 @@ async def test_credential(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal menguji kredensial {email}: {e}")
-        raise HTTPException(status_code=500, detail=f"Uji coba gagal: {str(e)}")
+        log.erro(f"Falha menguji kredensial {email}: {e}")
+        raise HTTPException(status_code=500, detail=f"Uji coba falha: {str(e)}")
 
 
 # =============================================================================
@@ -834,12 +834,12 @@ async def trigger_all_health_checks(token: str = Depends(verify_panel_token)):
         summary = await check_all_credentials_health()
         return JSONResponse(content={
             "success": True,
-            "message": f"Health check selesai: {summary['healthy']} sehat, {summary['hung']} hang, {summary['unhealthy']} tidak sehat",
+            "message": f"Health check concluído: {summary['healthy']} sehat, {summary['hung']} hang, {summary['unhealthy']} tidak sehat",
             "data": summary,
         })
     except Exception as e:
-        log.error(f"Gagal menjalankan health check massal: {e}")
-        raise HTTPException(status_code=500, detail=f"Health check gagal: {str(e)}")
+        log.erro(f"Falha menjalankan health check massal: {e}")
+        raise HTTPException(status_code=500, detail=f"Health check falha: {str(e)}")
 
 
 @router.post("/health-check/{email}")
@@ -857,8 +857,8 @@ async def trigger_single_health_check(
             "message": f"Health check {email}: status={result.get('status')}",
         })
     except Exception as e:
-        log.error(f"Gagal menjalankan health check {email}: {e}")
-        raise HTTPException(status_code=500, detail=f"Health check {email} gagal: {str(e)}")
+        log.erro(f"Falha menjalankan health check {email}: {e}")
+        raise HTTPException(status_code=500, detail=f"Health check {email} falha: {str(e)}")
 
 
 @router.get("/fallback-status")
@@ -869,22 +869,22 @@ async def get_fallback_status(token: str = Depends(verify_panel_token)):
             get_fallback_api_keys,
             get_fallback_base_url,
             get_fallback_enabled,
-            get_fallback_model,
+            get_fallback_modelo,
         )
         enabled = await get_fallback_enabled()
         keys = await get_fallback_api_keys()
         base_url = await get_fallback_base_url()
-        model_override = await get_fallback_model()
+        modelo_override = await get_fallback_modelo()
 
         return JSONResponse(content={
             "fallback_enabled": enabled,
             "has_keys": len(keys) > 0,
             "key_count": len(keys),
             "base_url": base_url,
-            "model_override": model_override,
+            "modelo_override": modelo_override,
             "active": enabled and len(keys) > 0,
         })
     except Exception as e:
-        log.error(f"Gagal mengambil status fallback: {e}")
+        log.erro(f"Falha mengambil status fallback: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -13,7 +13,7 @@ from config import (
     get_fallback_api_keys,
     get_fallback_base_url,
     get_fallback_enabled,
-    get_fallback_model,
+    get_fallback_modelo,
 )
 from log import log
 from src.httpx_client import post_async, stream_post_async
@@ -45,17 +45,17 @@ async def get_next_fallback_key() -> Optional[str]:
     return key
 
 
-def map_model_for_fallback(model_name: str, fallback_model_override: str = "") -> str:
+def map_modelo_for_fallback(modelo_name: str, fallback_modelo_override: str = "") -> str:
     """
-    Map requested model name to upstream key-compatible Gemini model name.
-    If the requested model is Claude, gracefully map it to Gemini 2.5 Pro
+    Map requested modelo name to upstream key-compatible Gemini modelo name.
+    If the requested modelo is Claude, gracefully map it to Gemini 2.5 Pro
     so long-running runs don't break midway.
     """
-    if fallback_model_override:
-        return fallback_model_override
+    if fallback_modelo_override:
+        return fallback_modelo_override
 
-    cleaned = (model_name or "").strip()
-    if cleaned.startswith("models/"):
+    cleaned = (modelo_name or "").strip()
+    if cleaned.startswith("modelos/"):
         cleaned = cleaned[7:]
 
     # Remove anti-truncation prefixes if present
@@ -66,7 +66,7 @@ def map_model_for_fallback(model_name: str, fallback_model_override: str = "") -
 
     lowered = cleaned.lower()
 
-    # Model family mappings for Gemini API
+    # Modelo family mappings for Gemini API
     if "hydrogen" in lowered:
         return "gemini-4-hydrogen"
     elif "neon" in lowered:
@@ -77,7 +77,7 @@ def map_model_for_fallback(model_name: str, fallback_model_override: str = "") -
         return "gemini-2.5-flash"
     elif "claude" in lowered:
         log.warning(
-            f"[FALLBACK] Model '{model_name}' mapped to 'gemini-2.5-pro' for key-based Gemini fallback"
+            f"[FALLBACK] Modelo '{modelo_name}' mapped to 'gemini-2.5-pro' for key-based Gemini fallback"
         )
         return "gemini-2.5-pro"
     elif "gemini-3.8-flash" in lowered:
@@ -95,7 +95,7 @@ def _clean_gemini_payload_for_api(inner: Dict[str, Any]) -> Dict[str, Any]:
     # Remove internal fields not recognized by standard Gemini API
     clean_dict.pop("sessionId", None)
     clean_dict.pop("labels", None)
-    clean_dict.pop("model", None)
+    clean_dict.pop("modelo", None)
     clean_dict.pop("project", None)
     clean_dict.pop("requestId", None)
     clean_dict.pop("requestType", None)
@@ -113,16 +113,16 @@ async def fallback_stream_request(
     Execute streaming request via key-based fallback endpoint.
     """
     ctx = log_ctx or {}
-    model_name = body.get("model", "")
+    modelo_name = body.get("modelo", "")
     base_url = await get_fallback_base_url()
-    override_model = await get_fallback_model()
-    upstream_model = map_model_for_fallback(model_name, override_model)
+    override_modelo = await get_fallback_modelo()
+    upstream_modelo = map_modelo_for_fallback(modelo_name, override_modelo)
 
     keys = await get_fallback_api_keys()
     if not keys:
-        log.error("[FALLBACK] No fallback API keys configured")
+        log.erro("[FALLBACK] No fallback API keys configured")
         yield Response(
-            content=json.dumps({"error": "Fallback requested but no fallback API keys available"}),
+            content=json.dumps({"erro": "Fallback requested but no fallback API keys available"}),
             status_code=500,
             media_type="application/json",
         )
@@ -142,16 +142,16 @@ async def fallback_stream_request(
 
     log_start_time = time.time()
     usage_tokens: Dict[str, int] = {}
-    last_error_chunk = None
+    last_erro_chunk = None
 
     # Try configured fallback keys with round-robin / failover
     for key_attempt in range(min(len(keys), 3)):
         api_key = await get_next_fallback_key()
-        target_url = f"{base_url}/models/{upstream_model}:streamGenerateContent?alt=sse&key={api_key}"
+        target_url = f"{base_url}/modelos/{upstream_modelo}:streamGenerateContent?alt=sse&key={api_key}"
         masked_key = f"{api_key[:4]}...{api_key[-4:]}" if len(api_key) > 8 else "***"
 
         log.info(
-            f"[FALLBACK STREAM] Routing to key-based API (model={upstream_model}, key={masked_key})"
+            f"[FALLBACK STREAM] Routing to key-based API (modelo={upstream_modelo}, key={masked_key})"
         )
 
         success_received = False
@@ -166,9 +166,9 @@ async def fallback_stream_request(
             ):
                 if isinstance(chunk, Response):
                     status_code = chunk.status_code
-                    last_error_chunk = chunk
+                    last_erro_chunk = chunk
                     log.warning(
-                        f"[FALLBACK STREAM] Upstream key API returned error status {status_code}"
+                        f"[FALLBACK STREAM] Upstream key API returned erro status {status_code}"
                     )
                     if status_code in (429, 503) and key_attempt < len(keys) - 1:
                         retry_next_key = True
@@ -188,13 +188,13 @@ async def fallback_stream_request(
                 continue
 
             if success_received:
-                log.info(f"[FALLBACK STREAM] Key-based request completed successfully (model={upstream_model})")
+                log.info(f"[FALLBACK STREAM] Key-based request completed successfully (modelo={upstream_modelo})")
                 await record_usage_log({
                     "request_id": ctx.get("request_id") or new_request_id(),
                     "api_format": ctx.get("api_format", ""),
                     "client_ip": ctx.get("client_ip", ""),
-                    "model_name": ctx.get("client_model") or model_name,
-                    "upstream_model_name": f"[KEY:{upstream_model}]",
+                    "modelo_name": ctx.get("client_modelo") or modelo_name,
+                    "upstream_modelo_name": f"[KEY:{upstream_modelo}]",
                     "credential_email": f"[KEY_FALLBACK:{masked_key}]",
                     "is_stream": True,
                     "status_code": 200,
@@ -205,23 +205,23 @@ async def fallback_stream_request(
                 return
 
         except Exception as e:
-            log.error(f"[FALLBACK STREAM] Error during key stream request: {e}")
+            log.erro(f"[FALLBACK STREAM] Erro during key stream request: {e}")
             if key_attempt < len(keys) - 1:
                 log.info("[FALLBACK STREAM] Retrying with next fallback key...")
                 continue
             else:
                 yield Response(
-                    content=json.dumps({"error": f"Fallback API request failed: {e}"}),
+                    content=json.dumps({"erro": f"Fallback API request failed: {e}"}),
                     status_code=500,
                     media_type="application/json",
                 )
                 return
 
-    if last_error_chunk:
-        yield last_error_chunk
+    if last_erro_chunk:
+        yield last_erro_chunk
     else:
         yield Response(
-            content=json.dumps({"error": "All fallback keys exhausted"}),
+            content=json.dumps({"erro": "All fallback keys exhausted"}),
             status_code=500,
             media_type="application/json",
         )
@@ -236,16 +236,16 @@ async def fallback_non_stream_request(
     Execute non-streaming request via key-based fallback endpoint.
     """
     ctx = log_ctx or {}
-    model_name = body.get("model", "")
+    modelo_name = body.get("modelo", "")
     base_url = await get_fallback_base_url()
-    override_model = await get_fallback_model()
-    upstream_model = map_model_for_fallback(model_name, override_model)
+    override_modelo = await get_fallback_modelo()
+    upstream_modelo = map_modelo_for_fallback(modelo_name, override_modelo)
 
     keys = await get_fallback_api_keys()
     if not keys:
-        log.error("[FALLBACK] No fallback API keys configured")
+        log.erro("[FALLBACK] No fallback API keys configured")
         return Response(
-            content=json.dumps({"error": "Fallback requested but no fallback API keys available"}),
+            content=json.dumps({"erro": "Fallback requested but no fallback API keys available"}),
             status_code=500,
             media_type="application/json",
         )
@@ -266,11 +266,11 @@ async def fallback_non_stream_request(
 
     for key_attempt in range(min(len(keys), 3)):
         api_key = await get_next_fallback_key()
-        target_url = f"{base_url}/models/{upstream_model}:generateContent?key={api_key}"
+        target_url = f"{base_url}/modelos/{upstream_modelo}:generateContent?key={api_key}"
         masked_key = f"{api_key[:4]}...{api_key[-4:]}" if len(api_key) > 8 else "***"
 
         log.info(
-            f"[FALLBACK] Routing to key-based API (model={upstream_model}, key={masked_key})"
+            f"[FALLBACK] Routing to key-based API (modelo={upstream_modelo}, key={masked_key})"
         )
 
         try:
@@ -281,14 +281,14 @@ async def fallback_non_stream_request(
             )
 
             if response.status_code == 200:
-                log.info(f"[FALLBACK] Key-based request successful (model={upstream_model})")
+                log.info(f"[FALLBACK] Key-based request successful (modelo={upstream_modelo})")
                 tokens = extract_usage_tokens(response.content)
                 await record_usage_log({
                     "request_id": ctx.get("request_id") or new_request_id(),
                     "api_format": ctx.get("api_format", ""),
                     "client_ip": ctx.get("client_ip", ""),
-                    "model_name": ctx.get("client_model") or model_name,
-                    "upstream_model_name": f"[KEY:{upstream_model}]",
+                    "modelo_name": ctx.get("client_modelo") or modelo_name,
+                    "upstream_modelo_name": f"[KEY:{upstream_modelo}]",
                     "credential_email": f"[KEY_FALLBACK:{masked_key}]",
                     "is_stream": False,
                     "status_code": 200,
@@ -305,7 +305,7 @@ async def fallback_non_stream_request(
                 log.warning(f"[FALLBACK] Key rate-limited (HTTP {response.status_code}), trying next key...")
                 continue
             else:
-                log.warning(f"[FALLBACK] Upstream key error {response.status_code}: {response.text[:300]}")
+                log.warning(f"[FALLBACK] Upstream key erro {response.status_code}: {response.text[:300]}")
                 return Response(
                     content=response.content,
                     status_code=response.status_code,
@@ -313,17 +313,17 @@ async def fallback_non_stream_request(
                 )
 
         except Exception as e:
-            log.error(f"[FALLBACK] Exception calling key-based API: {e}")
+            log.erro(f"[FALLBACK] Exception calling key-based API: {e}")
             if key_attempt < len(keys) - 1:
                 continue
             return Response(
-                content=json.dumps({"error": f"Fallback API exception: {e}"}),
+                content=json.dumps({"erro": f"Fallback API exception: {e}"}),
                 status_code=500,
                 media_type="application/json",
             )
 
     return Response(
-        content=json.dumps({"error": "All fallback keys exhausted"}),
+        content=json.dumps({"erro": "All fallback keys exhausted"}),
         status_code=500,
         media_type="application/json",
     )

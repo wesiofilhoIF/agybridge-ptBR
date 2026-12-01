@@ -1,5 +1,5 @@
 """
-Shared API Client Utilities: auto-ban, error retries, call result tracking, cooldown parsing
+Shared API Client Utilities: auto-ban, erro retries, call result tracking, cooldown parsing
 """
 
 import asyncio
@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 
 from config import (
     get_auto_ban_enabled,
-    get_auto_ban_error_codes,
+    get_auto_ban_erro_codes,
     get_retry_429_enabled,
     get_retry_429_interval,
     get_retry_429_max_retries,
@@ -21,10 +21,10 @@ from src.credential_manager import record_api_call_result, set_cred_disabled
 
 
 async def check_should_auto_ban(status_code: int) -> bool:
-    """Check if error status code should trigger auto-ban for the credential."""
+    """Check if erro status code should trigger auto-ban for the credential."""
     return (
         await get_auto_ban_enabled()
-        and status_code in await get_auto_ban_error_codes()
+        and status_code in await get_auto_ban_erro_codes()
     )
 
 
@@ -35,7 +35,7 @@ async def handle_auto_ban(status_code: int, email: str) -> None:
         await set_cred_disabled(email, True)
 
 
-async def handle_error_with_retry(
+async def handle_erro_with_retry(
     status_code: int,
     email: str,
     retry_enabled: bool,
@@ -44,7 +44,7 @@ async def handle_error_with_retry(
     retry_interval: float,
 ) -> bool:
     """
-    Handle errors and evaluate retry policy.
+    Handle erros and evaluate retry policy.
     Retries apply to 429, 500, 503, and auto-banned credentials.
     """
     if await check_should_auto_ban(status_code):
@@ -61,7 +61,7 @@ async def handle_error_with_retry(
 
     if status_code in (429, 500, 503) and retry_enabled and attempt < max_retries:
         log.info(
-            f"[RETRY] {status_code} error encountered, retrying "
+            f"[RETRY] {status_code} erro encountered, retrying "
             f"(attempt {attempt + 1}/{max_retries})"
         )
         await asyncio.sleep(retry_interval)
@@ -81,21 +81,21 @@ async def get_retry_config() -> Dict[str, Any]:
 
 async def record_api_call_success(
     email: str,
-    model_name: Optional[str] = None,
+    modelo_name: Optional[str] = None,
 ) -> None:
     """Record successful API call."""
     if email:
         await record_api_call_result(
-            email, True, model_name=model_name
+            email, True, modelo_name=modelo_name
         )
 
 
-async def record_api_call_error(
+async def record_api_call_erro(
     email: str,
     status_code: int,
     cooldown_until: Optional[float] = None,
-    model_name: Optional[str] = None,
-    error_message: Optional[str] = None,
+    modelo_name: Optional[str] = None,
+    erro_message: Optional[str] = None,
 ) -> None:
     """Record failed API call."""
     if email:
@@ -104,16 +104,16 @@ async def record_api_call_error(
             False,
             status_code,
             cooldown_until=cooldown_until,
-            model_name=model_name,
-            error_message=error_message,
+            modelo_name=modelo_name,
+            erro_message=erro_message,
         )
 
 
-async def parse_and_log_cooldown(error_text: str) -> Optional[float]:
+async def parse_and_log_cooldown(erro_text: str) -> Optional[float]:
     """Parse and log rate limit cooldown timestamp."""
     try:
-        error_data = json.loads(error_text)
-        cooldown_until = parse_quota_reset_timestamp(error_data)
+        erro_data = json.loads(erro_text)
+        cooldown_until = parse_quota_reset_timestamp(erro_data)
         if cooldown_until:
             log.info(
                 f"Rate limit cooldown detected until: "
@@ -125,32 +125,32 @@ async def parse_and_log_cooldown(error_text: str) -> Optional[float]:
     return None
 
 
-def parse_quota_reset_timestamp(error_response: dict) -> Optional[float]:
+def parse_quota_reset_timestamp(erro_response: dict) -> Optional[float]:
     """
     Extract quota reset timestamp from Antigravity 429 response.
     Priority:
-    1. ErrorInfo.metadata.quotaResetTimeStamp (absolute timestamp)
-    2. ErrorInfo.metadata.quotaResetDelay (duration string)
+    1. ErroInfo.metadata.quotaResetTimeStamp (absolute timestamp)
+    2. ErroInfo.metadata.quotaResetDelay (duration string)
     3. RetryInfo.retryDelay (duration seconds)
     """
     try:
-        error_obj = error_response.get("error", {})
-        details = error_obj.get("details", [])
+        erro_obj = erro_response.get("erro", {})
+        details = erro_obj.get("details", [])
 
-        error_info_metadata: Optional[dict] = None
+        erro_info_metadata: Optional[dict] = None
         retry_delay_str: Optional[str] = None
 
         for detail in details:
             detail_type = detail.get("@type", "")
-            if detail_type == "type.googleapis.com/google.rpc.ErrorInfo":
-                error_info_metadata = detail.get("metadata", {})
+            if detail_type == "type.googleapis.com/google.rpc.ErroInfo":
+                erro_info_metadata = detail.get("metadata", {})
             elif detail_type == "type.googleapis.com/google.rpc.RetryInfo":
                 retry_delay_str = detail.get("retryDelay")
 
         unit_to_seconds = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
-        if error_info_metadata:
-            reset_timestamp_str = error_info_metadata.get("quotaResetTimeStamp")
+        if erro_info_metadata:
+            reset_timestamp_str = erro_info_metadata.get("quotaResetTimeStamp")
             if reset_timestamp_str:
                 if reset_timestamp_str.endswith("Z"):
                     reset_timestamp_str = reset_timestamp_str.replace("Z", "+00:00")
@@ -161,8 +161,8 @@ def parse_quota_reset_timestamp(error_response: dict) -> Optional[float]:
 
                 return reset_dt.astimezone(timezone.utc).timestamp()
 
-        if error_info_metadata:
-            reset_delay_str = error_info_metadata.get("quotaResetDelay")
+        if erro_info_metadata:
+            reset_delay_str = erro_info_metadata.get("quotaResetDelay")
             if reset_delay_str:
                 parts = re.findall(r"(\d+(?:\.\d+)?)([smhd])", reset_delay_str)
                 if parts:

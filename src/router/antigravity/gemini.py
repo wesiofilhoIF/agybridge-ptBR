@@ -24,22 +24,22 @@ from log import log
 
 # Local modules - Utilities and Auth
 from src.utils import (
-    get_base_model_from_feature_model,
-    resolve_upstream_model,
-    is_anti_truncation_model,
+    get_base_modelo_from_feature_modelo,
+    resolve_upstream_modelo,
+    is_anti_truncation_modelo,
     authenticate_gemini_flexible,
 )
 
 # Local modules - Base Router Utilities
 from src.router.hi_check import is_health_check_request, create_health_check_response
 from src.router.stream_passthrough import (
-    build_streaming_response_or_error,
+    build_streaming_response_or_erro,
     prepend_async_item,
     read_first_async_item,
 )
 
-# Local modules - Data Models
-from src.models import GeminiRequest, model_to_dict
+# Local modules - Data Modelos
+from src.modelos import GeminiRequest, modelo_to_dict
 
 # Local modules - API Layer
 from src.api.antigravity import non_stream_request, stream_request
@@ -59,12 +59,12 @@ router = APIRouter()
 
 # ==================== API Routes ====================
 
-@router.post("/v1beta/models/{model:path}:generateContent")
-@router.post("/v1/models/{model:path}:generateContent")
+@router.post("/v1beta/modelos/{modelo:path}:generateContent")
+@router.post("/v1/modelos/{modelo:path}:generateContent")
 async def generate_content(
     gemini_request: "GeminiRequest",
     request: Request,
-    model: str = Path(..., description="Model name"),
+    modelo: str = Path(..., description="Modelo name"),
     api_key: str = Depends(authenticate_gemini_flexible),
 ):
     """
@@ -72,36 +72,36 @@ async def generate_content(
 
     Args:
         gemini_request: Gemini format request body
-        model: Model name
+        modelo: Modelo name
         api_key: API key
     """
-    log.debug(f"[ANTIGRAVITY] Non-streaming request for model: {model}")
+    log.debug(f"[ANTIGRAVITY] Non-streaming request for modelo: {modelo}")
 
     # Convert to dict
-    normalized_dict = model_to_dict(gemini_request)
+    normalized_dict = modelo_to_dict(gemini_request)
 
     # Health check
     if is_health_check_request(normalized_dict, format="gemini"):
         response = create_health_check_response(format="gemini")
         return JSONResponse(content=response)
 
-    # Process model name and feature detection
-    use_anti_truncation = is_anti_truncation_model(model)
-    real_model = resolve_upstream_model(model)
+    # Process modelo name and feature detection
+    use_anti_truncation = is_anti_truncation_modelo(modelo)
+    real_modelo = resolve_upstream_modelo(modelo)
 
-    # Warn if anti-truncation model is used for non-streaming
+    # Warn if anti-truncation modelo is used for non-streaming
     if use_anti_truncation:
         log.warning("Anti-truncation feature is only effective during streaming, ignored for non-streaming requests")
 
-    # Update model to real model name
-    normalized_dict["model"] = real_model
+    # Update modelo to real modelo name
+    normalized_dict["modelo"] = real_modelo
 
     # Normalize Gemini request (using antigravity mode)
     normalized_dict = await normalize_antigravity_request(normalized_dict)
 
-    # Prepare API request format - extract model and put other fields into request
+    # Prepare API request format - extract modelo and put other fields into request
     api_request = {
-        "model": normalized_dict.pop("model"),
+        "modelo": normalized_dict.pop("modelo"),
         "request": normalized_dict
     }
 
@@ -111,7 +111,7 @@ async def generate_content(
         log_ctx={
             "api_format": "gemini",
             "client_ip": request.client.host if request.client else "",
-            "client_model": model,
+            "client_modelo": modelo,
         },
     )
 
@@ -124,18 +124,18 @@ async def generate_content(
             if "response" in response_data:
                 unwrapped_data = response_data["response"]
                 return JSONResponse(content=unwrapped_data)
-        # Error response or no response field, return directly
+        # Erro response or no response field, return directly
         return response
     except Exception as e:
         log.warning(f"Failed to unwrap response: {e}, returning original response")
         return response
 
-@router.post("/v1beta/models/{model:path}:streamGenerateContent")
-@router.post("/v1/models/{model:path}:streamGenerateContent")
+@router.post("/v1beta/modelos/{modelo:path}:streamGenerateContent")
+@router.post("/v1/modelos/{modelo:path}:streamGenerateContent")
 async def stream_generate_content(
     gemini_request: GeminiRequest,
     request: Request,
-    model: str = Path(..., description="Model name"),
+    modelo: str = Path(..., description="Modelo name"),
     api_key: str = Depends(authenticate_gemini_flexible),
 ):
     """
@@ -143,26 +143,26 @@ async def stream_generate_content(
 
     Args:
         gemini_request: Gemini format request body
-        model: Model name
+        modelo: Modelo name
         api_key: API key
     """
-    log.debug(f"[ANTIGRAVITY] Streaming request for model: {model}")
+    log.debug(f"[ANTIGRAVITY] Streaming request for modelo: {modelo}")
 
     # Convert to dict
-    normalized_dict = model_to_dict(gemini_request)
+    normalized_dict = modelo_to_dict(gemini_request)
 
-    # Process model name and feature detection
-    use_anti_truncation = is_anti_truncation_model(model)
-    real_model = resolve_upstream_model(model)
+    # Process modelo name and feature detection
+    use_anti_truncation = is_anti_truncation_modelo(modelo)
+    real_modelo = resolve_upstream_modelo(modelo)
 
-    # Update model name
-    normalized_dict["model"] = real_model
+    # Update modelo name
+    normalized_dict["modelo"] = real_modelo
 
     # Request log context
     log_ctx = {
         "api_format": "gemini",
         "client_ip": request.client.host if request.client else "",
-        "client_model": model,
+        "client_modelo": modelo,
     }
 
     # ========== Streaming Anti-Truncation Generator ==========
@@ -172,7 +172,7 @@ async def stream_generate_content(
 
         # Prepare API request format
         api_request = {
-            "model": normalized_req.pop("model") if "model" in normalized_req else real_model,
+            "modelo": normalized_req.pop("modelo") if "modelo" in normalized_req else real_modelo,
             "request": normalized_req
         }
 
@@ -237,7 +237,7 @@ async def stream_generate_content(
                         else:
                             # Already unwrapped format, return directly
                             yield chunk
-                    except json.JSONDecodeError:
+                    except json.JSONDecodeErro:
                         # JSON parsing failed, return raw chunk
                         yield chunk
                 else:
@@ -252,7 +252,7 @@ async def stream_generate_content(
 
         # Prepare API request format
         api_request = {
-            "model": normalized_req.pop("model"),
+            "modelo": normalized_req.pop("modelo"),
             "request": normalized_req
         }
 
@@ -270,16 +270,16 @@ async def stream_generate_content(
 
         # Unwrap response
         async for chunk in prepend_async_item(first_chunk, stream_gen):
-            # Check if chunk is Response object (error case)
+            # Check if chunk is Response object (erro case)
             if isinstance(chunk, Response):
-                # Convert Response to SSE format error message
+                # Convert Response to SSE format erro message
                 try:
-                    error_content = chunk.body if isinstance(chunk.body, bytes) else (chunk.body or b'').encode('utf-8')
-                    error_json = json.loads(error_content.decode('utf-8'))
+                    erro_content = chunk.body if isinstance(chunk.body, bytes) else (chunk.body or b'').encode('utf-8')
+                    erro_json = json.loads(erro_content.decode('utf-8'))
                 except Exception:
-                    error_json = {"error": {"code": chunk.status_code, "message": "upstream error", "status": "ERROR"}}
-                log.error(f"[ANTIGRAVITY STREAM] Return error to client: status={chunk.status_code}, error={str(error_json)[:200]}")
-                yield f"data: {json.dumps(error_json)}\n\n".encode('utf-8')
+                    erro_json = {"erro": {"code": chunk.status_code, "message": "upstream erro", "status": "ERROR"}}
+                log.erro(f"[ANTIGRAVITY STREAM] Return erro to client: status={chunk.status_code}, erro={str(erro_json)[:200]}")
+                yield f"data: {json.dumps(erro_json)}\n\n".encode('utf-8')
                 yield b"data: [DONE]\n\n"
                 return
 
@@ -309,7 +309,7 @@ async def stream_generate_content(
                         else:
                             # Already unwrapped format, return directly
                             yield chunk
-                    except json.JSONDecodeError:
+                    except json.JSONDecodeErro:
                         # JSON parsing failed, return raw chunk
                         yield chunk
                 else:
@@ -318,12 +318,12 @@ async def stream_generate_content(
     # ========== Select Generator based on mode ==========
     if use_anti_truncation:
         log.info("Enable streaming anti-truncation feature")
-        return await build_streaming_response_or_error(anti_truncation_generator())
+        return await build_streaming_response_or_erro(anti_truncation_generator())
     else:
-        return await build_streaming_response_or_error(normal_stream_generator())
+        return await build_streaming_response_or_erro(normal_stream_generator())
 
-@router.post("/v1beta/models/{model:path}:countTokens")
-@router.post("/v1/models/{model:path}:countTokens")
+@router.post("/v1beta/modelos/{modelo:path}:countTokens")
+@router.post("/v1/modelos/{modelo:path}:countTokens")
 async def count_tokens(
     request: Request = None,
     api_key: str = Depends(authenticate_gemini_flexible),
@@ -335,7 +335,7 @@ async def count_tokens(
     try:
         request_data = await request.json()
     except Exception as e:
-        log.error(f"Failed to parse JSON request: {e}")
+        log.erro(f"Failed to parse JSON request: {e}")
         raise HTTPException(status_code=400, detail=f"Invalid JSON: {str(e)}")
 
     total_tokens = 0
@@ -395,12 +395,12 @@ if __name__ == "__main__":
     def test_non_stream_request():
         """Test non-streaming request"""
         print("\n" + "=" * 80)
-        print("[TEST 1] Non-streaming request (POST /v1/models/gemini-2.5-flash:generateContent)")
+        print("[TEST 1] Non-streaming request (POST /v1/modelos/gemini-2.5-flash:generateContent)")
         print("=" * 80)
         print(f"Request body: {json.dumps(test_request_body, indent=2, ensure_ascii=False)}\n")
 
         response = client.post(
-            "/v1/models/gemini-2.5-flash:generateContent",
+            "/v1/modelos/gemini-2.5-flash:generateContent",
             json=test_request_body,
             params={"key": test_api_key}
         )
@@ -418,7 +418,7 @@ if __name__ == "__main__":
                 json_data = response.json()
                 print(f"Response content (formatted JSON):")
                 print(json.dumps(json_data, indent=2, ensure_ascii=False))
-            except json.JSONDecodeError:
+            except json.JSONDecodeErro:
                 print("(Non-JSON format)")
         except Exception as e:
             print(f"Content parse failure: {e}")
@@ -426,7 +426,7 @@ if __name__ == "__main__":
     def test_stream_request():
         """Test streaming request"""
         print("\n" + "=" * 80)
-        print("[TEST 2] Streaming request (POST /v1/models/gemini-2.5-flash:streamGenerateContent)")
+        print("[TEST 2] Streaming request (POST /v1/modelos/gemini-2.5-flash:streamGenerateContent)")
         print("=" * 80)
         print(f"Request body: {json.dumps(test_request_body, indent=2, ensure_ascii=False)}\n")
 
@@ -435,7 +435,7 @@ if __name__ == "__main__":
 
         with client.stream(
             "POST",
-            "/v1/models/gemini-2.5-flash:streamGenerateContent",
+            "/v1/modelos/gemini-2.5-flash:streamGenerateContent",
             json=test_request_body,
             params={"key": test_api_key}
         ) as response:
@@ -468,7 +468,7 @@ if __name__ == "__main__":
                                         json_data = json.loads(json_str)
                                         print(f"  Parsed JSON: {json.dumps(json_data, indent=4, ensure_ascii=False)}")
                                     except Exception as e:
-                                        print(f"  SSE parse error: {e}")
+                                        print(f"  SSE parse erro: {e}")
                     except Exception as e:
                         print(f"  Decode failure: {e}")
 
@@ -477,7 +477,7 @@ if __name__ == "__main__":
     def test_anti_truncation_stream_request():
         """Test anti-truncation streaming request"""
         print("\n" + "=" * 80)
-        print("[TEST 3] Anti-truncation streaming request (POST /v1/models/anti-truncate-gemini-2.5-flash:streamGenerateContent)")
+        print("[TEST 3] Anti-truncation streaming request (POST /v1/modelos/anti-truncate-gemini-2.5-flash:streamGenerateContent)")
         print("=" * 80)
         print(f"Request body: {json.dumps(test_request_body, indent=2, ensure_ascii=False)}\n")
 
@@ -486,7 +486,7 @@ if __name__ == "__main__":
 
         with client.stream(
             "POST",
-            "/v1/models/anti-truncate-gemini-2.5-flash:streamGenerateContent",
+            "/v1/modelos/anti-truncate-gemini-2.5-flash:streamGenerateContent",
             json=test_request_body,
             params={"key": test_api_key}
         ) as response:
@@ -519,7 +519,7 @@ if __name__ == "__main__":
                                         json_data = json.loads(json_str)
                                         print(f"  Parsed JSON: {json.dumps(json_data, indent=4, ensure_ascii=False)}")
                                     except Exception as e:
-                                        print(f"  SSE parse error: {e}")
+                                        print(f"  SSE parse erro: {e}")
                     except Exception as e:
                         print(f"  Decode failure: {e}")
 

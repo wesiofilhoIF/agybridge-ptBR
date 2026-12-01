@@ -1,6 +1,6 @@
 """
 Anti-Truncation Module - Synthetic Tool Call Approach
-Directs the model to output final answers into the 'content' parameter of a synthetic
+Directs the modelo to output final answers into the 'content' parameter of a synthetic
 functionCall (emit_answer), allowing the gateway to reconstruct regular assistant text
 and bypass external truncation limitations.
 
@@ -103,7 +103,7 @@ def apply_anti_truncation(payload: Dict[str, Any]) -> Dict[str, Any]:
     Apply anti-truncation to request payload: inject synthetic tool and control instructions.
 
     Args:
-        payload: Original request payload, formatted as {"model": ..., "request": {...}}
+        payload: Original request payload, formatted as {"modelo": ..., "request": {...}}
 
     Returns:
         Payload with injected synthetic tool and control instructions.
@@ -226,7 +226,7 @@ def _extract_content_from_json_str(args_str: str) -> Optional[str]:
         parsed = json.loads(args_str)
         if isinstance(parsed, dict) and "content" in parsed:
             return str(parsed["content"])
-    except (json.JSONDecodeError, TypeError):
+    except (json.JSONDecodeErro, TypeErro):
         pass
 
     match = re.search(
@@ -238,7 +238,7 @@ def _extract_content_from_json_str(args_str: str) -> Optional[str]:
         raw_content = match.group(1)
         try:
             return json.loads(f'"{raw_content}"')
-        except (json.JSONDecodeError, ValueError):
+        except (json.JSONDecodeErro, ValueErro):
             return (
                 raw_content.replace("\\n", "\n")
                 .replace("\\t", "\t")
@@ -361,7 +361,7 @@ def _deep_copy_anti_truncation_payload(payload: Dict[str, Any]) -> Dict[str, Any
     """Perform JSON-based deep copy of request payload."""
     try:
         return json.loads(json.dumps(payload, ensure_ascii=False))
-    except (TypeError, ValueError):
+    except (TypeErro, ValueErro):
         return payload.copy()
 
 
@@ -418,7 +418,7 @@ class AntiTruncationStreamProcessor:
                 if not isinstance(response, StreamingResponse):
                     raw = await self._handle_non_streaming_response(response)
                     if isinstance(raw, bytes):
-                        yield f"data: {raw.decode('utf-8', errors='ignore').strip()}\n\n".encode("utf-8")
+                        yield f"data: {raw.decode('utf-8', erros='ignore').strip()}\n\n".encode("utf-8")
                     else:
                         yield f"data: {str(raw).strip()}\n\n".encode("utf-8")
                     yield b"data: [DONE]\n\n"
@@ -432,26 +432,26 @@ class AntiTruncationStreamProcessor:
                     if isinstance(line, FastAPIResponse):
                         print(
                             f"Anti-truncation: Received Response object from stream "
-                            f"(status={line.status_code}), treating as error",
+                            f"(status={line.status_code}), treating as erro",
                             flush=True,
                         )
-                        error_chunk = {
-                            "error": {
+                        erro_chunk = {
+                            "erro": {
                                 "message": (
-                                    line.body.decode("utf-8", errors="ignore")
+                                    line.body.decode("utf-8", erros="ignore")
                                     if hasattr(line, "body") and line.body
-                                    else "Upstream error"
+                                    else "Upstream erro"
                                 ),
-                                "type": "api_error",
+                                "type": "api_erro",
                                 "code": line.status_code,
                             }
                         }
-                        yield f"data: {json.dumps(error_chunk)}\n\n".encode()
+                        yield f"data: {json.dumps(erro_chunk)}\n\n".encode()
                         yield b"data: [DONE]\n\n"
                         return
 
                     if isinstance(line, bytes):
-                        line_str = line.decode("utf-8", errors="ignore").strip()
+                        line_str = line.decode("utf-8", erros="ignore").strip()
                     else:
                         line_str = str(line).strip()
 
@@ -494,7 +494,7 @@ class AntiTruncationStreamProcessor:
 
                         try:
                             data = json.loads(payload_str)
-                        except (json.JSONDecodeError, ValueError):
+                        except (json.JSONDecodeErro, ValueErro):
                             yield line
                             continue
 
@@ -515,7 +515,7 @@ class AntiTruncationStreamProcessor:
 
                             if side_buffer.getvalue():
                                 print(
-                                    "Anti-truncation: Model output plain text before "
+                                    "Anti-truncation: Modelo output plain text before "
                                     "synthetic tool call, synthetic content wins "
                                     "(forwarded text conflicts and is dropped)",
                                     flush=True,
@@ -654,18 +654,18 @@ class AntiTruncationStreamProcessor:
 
             except Exception as e:
                 print(
-                    f"Anti-truncation: outcome=error "
+                    f"Anti-truncation: outcome=erro "
                     f"(attempt {self.current_attempt}): {str(e)}",
                     flush=True,
                 )
 
                 try:
                     interrupted_text = side_buffer.getvalue()
-                except ValueError:
+                except ValueErro:
                     interrupted_text = ""
                 try:
                     side_buffer.close()
-                except ValueError:
+                except ValueErro:
                     pass
                 if interrupted_text:
                     print(
@@ -680,7 +680,7 @@ class AntiTruncationStreamProcessor:
                     self._clear_content()
                     if salvaged and self.forwarded_any_text:
                         print(
-                            f"Anti-truncation: Max attempts reached after error, "
+                            f"Anti-truncation: Max attempts reached after erro, "
                             f"salvaged text already forwarded (length: {len(salvaged)})",
                             flush=True,
                         )
@@ -688,7 +688,7 @@ class AntiTruncationStreamProcessor:
                             yield self._build_finish_reason_chunk(last_finish_reason or "STOP")
                     elif salvaged:
                         print(
-                            f"Anti-truncation: Max attempts reached after error, "
+                            f"Anti-truncation: Max attempts reached after erro, "
                             f"yielding salvaged text (length: {len(salvaged)})",
                             flush=True,
                         )
@@ -696,14 +696,14 @@ class AntiTruncationStreamProcessor:
                         if fallback_chunk:
                             yield fallback_chunk
                     else:
-                        error_chunk = {
-                            "error": {
+                        erro_chunk = {
+                            "erro": {
                                 "message": f"Anti-truncation failed: {str(e)}",
-                                "type": "api_error",
+                                "type": "api_erro",
                                 "code": 500,
                             }
                         }
-                        yield f"data: {json.dumps(error_chunk)}\n\n".encode()
+                        yield f"data: {json.dumps(erro_chunk)}\n\n".encode()
                     yield b"data: [DONE]\n\n"
                     return
                 continue
@@ -726,7 +726,7 @@ class AntiTruncationStreamProcessor:
 
         accumulated_text = self._get_collected_text()
         if accumulated_text:
-            new_contents.append({"role": "model", "parts": [{"text": accumulated_text}]})
+            new_contents.append({"role": "modelo", "parts": [{"text": accumulated_text}]})
 
         content_summary = ""
         if accumulated_text:
@@ -841,7 +841,7 @@ class AntiTruncationStreamProcessor:
         chunk = {
             "candidates": [
                 {
-                    "content": {"role": "model", "parts": [{"text": text}]},
+                    "content": {"role": "modelo", "parts": [{"text": text}]},
                     "index": 0,
                 }
             ]
@@ -854,7 +854,7 @@ class AntiTruncationStreamProcessor:
         chunk = {
             "candidates": [
                 {
-                    "content": {"role": "model", "parts": []},
+                    "content": {"role": "modelo", "parts": []},
                     "finishReason": finish_reason,
                     "index": 0,
                 }
@@ -896,9 +896,9 @@ class AntiTruncationStreamProcessor:
                     print("Anti-truncation: Received empty response content", flush=True)
                     return json.dumps(
                         {
-                            "error": {
+                            "erro": {
                                 "message": "Empty response from server",
-                                "type": "api_error",
+                                "type": "api_erro",
                                 "code": 500,
                             }
                         }
@@ -906,7 +906,7 @@ class AntiTruncationStreamProcessor:
 
                 try:
                     response_data = json.loads(content)
-                except json.JSONDecodeError as json_err:
+                except json.JSONDecodeErro as json_err:
                     print(
                         f"Anti-truncation: Failed to parse JSON response: {json_err}, "
                         f"content: {content[:200]}",
@@ -914,9 +914,9 @@ class AntiTruncationStreamProcessor:
                     )
                     return content.encode() if isinstance(content, str) else content
 
-                if isinstance(response_data, dict) and "error" in response_data:
+                if isinstance(response_data, dict) and "erro" in response_data:
                     print(
-                        f"Anti-truncation: Upstream error response "
+                        f"Anti-truncation: Upstream erro response "
                         f"(status={getattr(response, 'status_code', 'unknown')})",
                         flush=True,
                     )
@@ -952,12 +952,12 @@ class AntiTruncationStreamProcessor:
                 response = await self.original_request_func(next_payload)
 
             except Exception as e:
-                print(f"Anti-truncation non-streaming error: {str(e)}", flush=True)
+                print(f"Anti-truncation non-streaming erro: {str(e)}", flush=True)
                 return json.dumps(
                     {
-                        "error": {
+                        "erro": {
                             "message": f"Anti-truncation failed: {str(e)}",
-                            "type": "api_error",
+                            "type": "api_erro",
                             "code": 500,
                         }
                     }

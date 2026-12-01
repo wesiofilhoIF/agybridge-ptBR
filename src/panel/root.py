@@ -34,14 +34,14 @@ async def serve_control_panel():
     try:
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    except FileNotFoundError:
+    except FileNotFoundErro:
         raise HTTPException(
             status_code=500,
             detail="Aset antarmuka frontend belum dikompilasi. Jalankan 'bun run build' di folder frontend.",
         )
     except Exception as e:
-        log.error(f"Failed to load control panel page: {e}")
-        raise HTTPException(status_code=500, detail="Kesalahan internal server")
+        log.erro(f"Failed to load control panel page: {e}")
+        raise HTTPException(status_code=500, detail="Erro internal server")
 
 
 @router.get("/assets/{file_path:path}")

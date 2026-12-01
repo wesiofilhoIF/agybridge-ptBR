@@ -9,16 +9,16 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from config import (
     apply_sensitive_word_filter,
-    get_model_rewrite_filter,
+    get_modelo_rewrite_filter,
     get_return_thoughts_to_frontend,
     get_sensitive_word_filter,
-    rewrite_model_name,
+    rewrite_modelo_name,
 )
 from src.converter.thoughtSignature_fix import SKIP_THOUGHT_SIGNATURE_VALIDATOR
 
 # ==================== Constant Configurations ====================
 
-# Image generation base model name
+# Image generation base modelo name
 IMAGE_BASE_MODEL = "gemini-3.1-flash-image"
 
 # Supported aspect ratios for image generation
@@ -303,11 +303,11 @@ def _normalize_tools_for_internal_api(tools: Any) -> Any:
     return normalized_tools
 
 
-def _ensure_empty_tool_schema_for_claude(tools: Any, model_name: str) -> Any:
+def _ensure_empty_tool_schema_for_claude(tools: Any, modelo_name: str) -> Any:
     if not isinstance(tools, list):
         return tools
 
-    is_claude = "claude" in (model_name or "").lower()
+    is_claude = "claude" in (modelo_name or "").lower()
 
     if is_claude:
         normalized_tools = []
@@ -340,8 +340,8 @@ def _ensure_empty_tool_schema_for_claude(tools: Any, model_name: str) -> Any:
                     name = decl.get("name", "")
                     description = decl.get("description", "")
 
-            # For ALL Claude models, try outputting functionDeclarations with parameters!
-            # If Google's backend expects parameters to translate to input_schema, this will fix the Field required error.
+            # For ALL Claude modelos, try outputting functionDeclarations with parameters!
+            # If Google's backend expects parameters to translate to input_schema, this will fix the Field required erro.
             normalized_tools.append({
                 "functionDeclarations": [{
                     "name": name,
@@ -352,7 +352,7 @@ def _ensure_empty_tool_schema_for_claude(tools: Any, model_name: str) -> Any:
 
         return normalized_tools
 
-    # For Gemini models:
+    # For Gemini modelos:
     # Upstream requires standard functionDeclarations format using only the "parameters" field.
     normalized_tools = []
     for tool in tools:
@@ -413,8 +413,8 @@ def _ensure_empty_tool_schema_for_claude(tools: Any, model_name: str) -> Any:
     return normalized_tools
 
 
-def _should_skip_thought_signature(part: Dict[str, Any], model_name: str) -> bool:
-    if "claude" in (model_name or "").lower():
+def _should_skip_thought_signature(part: Dict[str, Any], modelo_name: str) -> bool:
+    if "claude" in (modelo_name or "").lower():
         return False
 
     return (
@@ -426,20 +426,20 @@ def _should_skip_thought_signature(part: Dict[str, Any], model_name: str) -> boo
     )
 
 
-def _normalize_part_thought_signature(part: Dict[str, Any], model_name: str) -> Dict[str, Any]:
+def _normalize_part_thought_signature(part: Dict[str, Any], modelo_name: str) -> Dict[str, Any]:
     normalized = part.copy()
-    if _should_skip_thought_signature(normalized, model_name):
+    if _should_skip_thought_signature(normalized, modelo_name):
         normalized.pop("thought_signature", None)
         normalized["thoughtSignature"] = SKIP_THOUGHT_SIGNATURE_VALIDATOR
     return normalized
 
 
-def _ensure_tool_call_ids(contents: Any, model_name: str) -> Any:
+def _ensure_tool_call_ids(contents: Any, modelo_name: str) -> Any:
     """
-    Ensure functionCall/functionResponse includes id field (Claude models).
+    Ensure functionCall/functionResponse includes id field (Claude modelos).
     Synthesize missing id based on tool name to match tool_use and tool_result pairs.
     """
-    if "claude" not in (model_name or "").lower():
+    if "claude" not in (modelo_name or "").lower():
         return contents
     if not isinstance(contents, list):
         return contents
@@ -519,28 +519,28 @@ def _parse_size_to_image_config(size_str: str) -> Dict[str, str]:
 
 def prepare_image_generation_request(
     request_body: Dict[str, Any],
-    model: str
+    modelo: str
 ) -> Dict[str, Any]:
     """
     Post-process image generation request parameters.
     """
     request_body = request_body.copy()
-    model_lower = model.lower()
+    modelo_lower = modelo.lower()
 
     # Prioritize size parameter
     size_str = request_body.pop("size", None)
     if size_str:
         image_config = _parse_size_to_image_config(size_str)
     else:
-        # Parse from model name suffix
-        image_size = "4K" if "-4k" in model_lower else "2K" if "-2k" in model_lower else None
+        # Parse from modelo name suffix
+        image_size = "4K" if "-4k" in modelo_lower else "2K" if "-2k" in modelo_lower else None
 
         aspect_ratio = None
         for suffix, ratio in [
             ("-21x9", "21:9"), ("-16x9", "16:9"), ("-9x16", "9:16"),
             ("-4x3", "4:3"), ("-3x4", "3:4"), ("-1x1", "1:1")
         ]:
-            if suffix in model_lower:
+            if suffix in modelo_lower:
                 aspect_ratio = ratio
                 break
 
@@ -550,7 +550,7 @@ def prepare_image_generation_request(
         if image_size:
             image_config["imageSize"] = image_size
 
-    request_body["model"] = IMAGE_BASE_MODEL  # Standardize base model name
+    request_body["modelo"] = IMAGE_BASE_MODEL  # Standardize base modelo name
     request_body["generationConfig"] = {
         "candidateCount": 1,
         "imageConfig": image_config
@@ -563,78 +563,78 @@ def prepare_image_generation_request(
     return request_body
 
 
-# ==================== Model Configuration ====================
+# ==================== Modelo Configuration ====================
 
 @dataclass(frozen=True)
-class ModelProfile:
+class ModeloProfile:
     family: str                     # "gemini4" | "gemini3" | "claude" | "image" | "other"
-    upstream: str                   # Upstream Antigravity model ID
+    upstream: str                   # Upstream Antigravity modelo ID
     thinking: str = "none"          # "route" | "budget" | "none"
     thinking_budget: int = 1024     # Used when thinking == "budget"
     no_prefill: bool = True         # Disable prefilling
 
 
-# Exact aliases: client model name -> backend ID
+# Exact aliases: client modelo name -> backend ID
 _UPSTREAM_ALIASES: Dict[str, str] = {
-    # Aliases cleaned for retired models
+    # Aliases cleaned for retired modelos
 }
 
 
-async def _get_model_rewrite_rules():
-    """Retrieve active model rewrite rules."""
-    enabled, rules = await get_model_rewrite_filter()
+async def _get_modelo_rewrite_rules():
+    """Retrieve active modelo rewrite rules."""
+    enabled, rules = await get_modelo_rewrite_filter()
     return rules if enabled and rules else None
 
 
-def resolve_profile(model: str) -> ModelProfile:
+def resolve_profile(modelo: str) -> ModeloProfile:
     """
-    Resolve model profile by keyword rules.
+    Resolve modelo profile by keyword rules.
     """
-    model = model or ""
-    lower = model.lower()
+    modelo = modelo or ""
+    lower = modelo.lower()
     think = "budget" if "think" in lower else "none"
 
     if "image" in lower:
-        return ModelProfile("image", model)
+        return ModeloProfile("image", modelo)
 
     if "claude" in lower:
-        # Opus 5.5 / Sonnet 5.5: thinking depth determined by model ID suffix
+        # Opus 5.5 / Sonnet 5.5: thinking depth determined by modelo ID suffix
         normalized = lower.replace(".", "-")
         if "claude-opus-5-5" in normalized or "claude-sonnet-5-5" in normalized:
-            return ModelProfile("claude", model, "route")
+            return ModeloProfile("claude", modelo, "route")
 
-        upstream = model
+        upstream = modelo
         if "claude-opus-4-6" in lower:
             upstream = "claude-opus-4-6-thinking"
         elif "claude-sonnet-4-6-thinking" in lower:
             upstream = "claude-sonnet-4-6"
-        return ModelProfile("claude", upstream, think)
+        return ModeloProfile("claude", upstream, think)
 
     if "gemini-4" in lower:
-        return ModelProfile("gemini4", _UPSTREAM_ALIASES.get(lower, model), "route")
+        return ModeloProfile("gemini4", _UPSTREAM_ALIASES.get(lower, modelo), "route")
 
     if "gemini-3" in lower or lower.endswith("-agent"):
-        return ModelProfile("gemini3", _UPSTREAM_ALIASES.get(lower, model), "route")
+        return ModeloProfile("gemini3", _UPSTREAM_ALIASES.get(lower, modelo), "route")
 
-    return ModelProfile("other", model, think)
-
-
-# ==================== Model Feature Helpers ====================
-
-def is_thinking_model(model_name: str) -> bool:
-    """Check if model is a thinking model (retained for compatibility)."""
-    return "think" in model_name.lower()
+    return ModeloProfile("other", modelo, think)
 
 
-def _apply_thinking(profile: ModelProfile, generation_config: Dict[str, Any], return_thoughts: bool) -> None:
-    """Apply thinkingConfig according to model profile."""
+# ==================== Modelo Feature Helpers ====================
+
+def is_thinking_modelo(modelo_name: str) -> bool:
+    """Check if modelo is a thinking modelo (retained for compatibility)."""
+    return "think" in modelo_name.lower()
+
+
+def _apply_thinking(profile: ModeloProfile, generation_config: Dict[str, Any], return_thoughts: bool) -> None:
+    """Apply thinkingConfig according to modelo profile."""
     if profile.thinking == "none":
         return
 
     thinking_config = dict(generation_config.get("thinkingConfig") or {})
     thinking_config.pop("thinkingLevel", None)
     if profile.thinking == "route":
-        # Thinking depth resolved by model ID
+        # Thinking depth resolved by modelo ID
         thinking_config.pop("thinkingBudget", None)
     else:  # "budget"
         thinking_config["thinkingBudget"] = profile.thinking_budget
@@ -702,7 +702,7 @@ def _filter_system_instruction_sensitive_words(system_instruction: Any, patterns
     return {**system_instruction, "parts": new_parts}
 
 
-def _clean_contents(contents: List[Any], model_name: str) -> List[Any]:
+def _clean_contents(contents: List[Any], modelo_name: str) -> List[Any]:
     """Clean contents: drop empty parts, normalize thoughtSignature and types."""
     cleaned_contents = []
     for content in contents:
@@ -751,7 +751,7 @@ def _clean_contents(contents: List[Any], model_name: str) -> List[Any]:
                 print(f"[ANTIGRAVITY_FIX] Removing empty/invalid part: {part}", flush=True)
                 continue
 
-            part = _normalize_part_thought_signature(part, model_name)
+            part = _normalize_part_thought_signature(part, modelo_name)
 
             valid_parts.append(part)
 
@@ -764,11 +764,11 @@ def _clean_contents(contents: List[Any], model_name: str) -> List[Any]:
     return cleaned_contents
 
 
-def _strip_trailing_model_turns(contents: List[Any]) -> Tuple[List[Any], int]:
-    """Strip trailing model messages to ensure conversation ends with user message."""
+def _strip_trailing_modelo_turns(contents: List[Any]) -> Tuple[List[Any], int]:
+    """Strip trailing modelo messages to ensure conversation ends with user message."""
     contents = list(contents)
     removed = 0
-    while contents and isinstance(contents[-1], dict) and contents[-1].get("role") == "model":
+    while contents and isinstance(contents[-1], dict) and contents[-1].get("role") == "modelo":
         contents.pop()
         removed += 1
     return contents, removed
@@ -777,8 +777,8 @@ def _strip_trailing_model_turns(contents: List[Any]) -> Tuple[List[Any], int]:
 def _prepare_claude_history(contents: List[Any], generation_config: Dict[str, Any]) -> List[Any]:
     """
     Claude specific history processing:
-    - If tool calls present: remove thinkingConfig to prevent errors
-    - Otherwise: prepend synthetic thinking part to trailing model turn
+    - If tool calls present: remove thinkingConfig to prevent erros
+    - Otherwise: prepend synthetic thinking part to trailing modelo turn
     """
     has_tool_calls = any(
         isinstance(content, dict)
@@ -796,7 +796,7 @@ def _prepare_claude_history(contents: List[Any], generation_config: Dict[str, An
     contents = list(contents)
     for i in range(len(contents) - 1, -1, -1):
         content = contents[i]
-        if isinstance(content, dict) and content.get("role") == "model":
+        if isinstance(content, dict) and content.get("role") == "modelo":
             parts = content.get("parts", []) or []
             first = parts[0] if parts else None
             if not (isinstance(first, dict) and ("thought" in first or "thoughtSignature" in first)):
@@ -815,21 +815,21 @@ async def normalize_antigravity_request(
     Normalize Antigravity request payload.
     """
     result = request.copy()
-    model = result.get("model", "")
+    modelo = result.get("modelo", "")
     generation_config = (result.get("generationConfig") or {}).copy()
     return_thoughts = await get_return_thoughts_to_frontend()
 
-    # ========== 0.5 Model Name Rewriting ==========
-    # Apply model rewriting rules before profile resolution
-    rewrite_rules = await _get_model_rewrite_rules()
-    if rewrite_rules and model:
-        rewritten = rewrite_model_name(model, rewrite_rules)
-        if rewritten != model:
-            result["model"] = rewritten
-            print(f"[ANTIGRAVITY] Model rewrite: {model} -> {rewritten}", flush=True)
-        model = rewritten
+    # ========== 0.5 Modelo Name Rewriting ==========
+    # Apply modelo rewriting rules before profile resolution
+    rewrite_rules = await _get_modelo_rewrite_rules()
+    if rewrite_rules and modelo:
+        rewritten = rewrite_modelo_name(modelo, rewrite_rules)
+        if rewritten != modelo:
+            result["modelo"] = rewritten
+            print(f"[ANTIGRAVITY] Modelo rewrite: {modelo} -> {rewritten}", flush=True)
+        modelo = rewritten
 
-    profile = resolve_profile(model)
+    profile = resolve_profile(modelo)
 
     # ========== 0. Sensitive Words Filtering ==========
     # Filter configured sensitive words before upstream submission
@@ -846,12 +846,12 @@ async def normalize_antigravity_request(
                 result.get("system_instruction"), sensitive_patterns
             )
 
-    # Image models follow dedicated generation flow
+    # Image modelos follow dedicated generation flow
     if profile.family == "image":
-        return prepare_image_generation_request(result, model)
+        return prepare_image_generation_request(result, modelo)
 
     upstream = profile.upstream
-    result["model"] = upstream
+    result["modelo"] = upstream
 
     # ========== 1. Thinking Configuration ==========
     _apply_thinking(profile, generation_config, return_thoughts)
@@ -861,9 +861,9 @@ async def normalize_antigravity_request(
         contents = _clean_contents(result["contents"], upstream)
 
         if profile.no_prefill:
-            contents, removed = _strip_trailing_model_turns(contents)
+            contents, removed = _strip_trailing_modelo_turns(contents)
             if removed:
-                print(f"[ANTIGRAVITY] {upstream} prefilling disabled, removed {removed} trailing model turns", flush=True)
+                print(f"[ANTIGRAVITY] {upstream} prefilling disabled, removed {removed} trailing modelo turns", flush=True)
 
         if profile.family == "claude":
             contents = _prepare_claude_history(contents, generation_config)

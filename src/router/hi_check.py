@@ -59,7 +59,7 @@ def create_health_check_response(format: str = "openai", **kwargs) -> dict:
     
     Args:
         format: Format style ("openai", "gemini", or "anthropic")
-        **kwargs: Format-specific parameters (model, message_id)
+        **kwargs: Format-specific parameters (modelo, message_id)
         
     Returns:
         Health check response dictionary
@@ -69,7 +69,7 @@ def create_health_check_response(format: str = "openai", **kwargs) -> dict:
             "id": "healthcheck",
             "object": "chat.completion",
             "created": int(time.time()),
-            "model": "healthcheck",
+            "modelo": "healthcheck",
             "choices": [{
                 "index": 0,
                 "message": {
@@ -85,7 +85,7 @@ def create_health_check_response(format: str = "openai", **kwargs) -> dict:
             "candidates": [{
                 "content": {
                     "parts": [{"text": "AGYBridge is operational"}],
-                    "role": "model"
+                    "role": "modelo"
                 },
                 "finishReason": "STOP",
                 "index": 0,
@@ -93,13 +93,13 @@ def create_health_check_response(format: str = "openai", **kwargs) -> dict:
         }
     
     elif format == "anthropic":
-        model = kwargs.get("model", "claude-unknown")
+        modelo = kwargs.get("modelo", "claude-unknown")
         message_id = kwargs.get("message_id", "msg_healthcheck")
         return {
             "id": message_id,
             "type": "message",
             "role": "assistant",
-            "model": str(model),
+            "modelo": str(modelo),
             "content": [{"type": "text", "text": "AGYBridge Anthropic service is operational"}],
             "stop_reason": "end_turn",
             "stop_sequence": None,

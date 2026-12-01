@@ -6,7 +6,7 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
   const apiBase = `${window.location.origin}${getBasePath()}`;
   const apiEndpoints = [
     { label: "Format OpenAI", value: `${apiBase}v1/chat/completions` },
-    { label: "Format Gemini", value: `${apiBase}v1beta/models` },
+    { label: "Format Gemini", value: `${apiBase}v1beta/modelos` },
     { label: "Format Claude", value: `${apiBase}v1/messages` },
   ];
 
@@ -52,8 +52,8 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
         </div>
         <p className="text-gray-400 text-sm leading-relaxed">
           Gateway proksi berkinerja tinggi untuk menjembatani Google Antigravity ke antarmuka standar OpenAI,
-          Gemini, dan Anthropic Claude. Dilengkapi sistem manajemen multi-akun, rotasi beban otomatis,
-          pencegahan batas laju (rate-limit cooldown), dan pemantauan penggunaan kuota secara real-time.
+          Gemini, dan Anthropic Claude. Dilengkapi sistem manajemen multi-conta, rotasi beban otomatis,
+          pencegahan batas laju (rate-limit cooldown), dan pemantauan uso cota secara real-time.
         </p>
         <div className="flex flex-wrap items-center gap-4 mt-4">
           <button
@@ -94,15 +94,15 @@ export default function About({ version, onCheckUpdate, checkingUpdate }) {
             </div>
             <div className="text-gray-300">
               <span className="text-cyan-400">🔄</span>{" "}
-              <strong>Rotasi Cerdas:</strong> Penyeimbangan beban otomatis dengan isolasi akun yang terkena limit.
+              <strong>Rotasi Cerdas:</strong> Penyeimbangan beban otomatis dengan isolasi conta yang terkena limit.
             </div>
             <div className="text-gray-300">
               <span className="text-emerald-400">🛡️</span>{" "}
-              <strong>Proteksi Otomatis:</strong> Mendeteksi error kritis dan menonaktifkan kredensial bermasalah.
+              <strong>Proteksi Otomatis:</strong> Mendeteksi erro kritis dan menonaktifkan kredensial com problema.
             </div>
             <div className="text-gray-300">
               <span className="text-purple-400">❄️</span>{" "}
-              <strong>Cooldown Tingkat Modelo:</strong> Menangani error 429 secara independen per keluarga model.
+              <strong>Cooldown Tingkat Modeloo:</strong> Menangani erro 429 secara independen per família modelo.
             </div>
           </div>
           <div className="space-y-3">

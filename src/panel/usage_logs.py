@@ -29,7 +29,7 @@ async def get_usage_logs(
     limit: int = 50,
     start_timestamp: Optional[float] = None,
     end_timestamp: Optional[float] = None,
-    model_name: str = "",
+    modelo_name: str = "",
     credential_email: str = "",
     api_format: str = "",
     status: str = "all",
@@ -49,7 +49,7 @@ async def get_usage_logs(
             limit=limit,
             start_timestamp=start_timestamp,
             end_timestamp=end_timestamp,
-            model_name=model_name.strip(),
+            modelo_name=modelo_name.strip(),
             credential_email=credential_email.strip(),
             api_format=api_format.strip(),
             status=status,
@@ -60,7 +60,7 @@ async def get_usage_logs(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Failed to query usage logs: {e}")
+        log.erro(f"Failed to query usage logs: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -79,7 +79,7 @@ async def get_usage_stats(
         )
         return JSONResponse(content=stats)
     except Exception as e:
-        log.error(f"Failed to query usage stats: {e}")
+        log.erro(f"Failed to query usage stats: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -96,7 +96,7 @@ async def clear_logs(
             deleted = await clear_usage_logs(0)
             files_deleted = await asyncio.to_thread(clear_request_body_logs)
             return JSONResponse(content={
-                "message": "Seluruh log berhasil dibersihkan",
+                "message": "Seluruh log sucesso dibersihkan",
                 "deleted": deleted,
                 "files_deleted": files_deleted,
             })
@@ -105,14 +105,14 @@ async def clear_logs(
             clear_request_body_logs, time.time() - days * 86400
         )
         return JSONResponse(content={
-            "message": f"Log sebelum {days} hari yang lalu berhasil dibersihkan",
+            "message": f"Log sebelum {days} hari yang lalu sucesso dibersihkan",
             "deleted": deleted,
             "files_deleted": files_deleted,
         })
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal membersihkan log: {e}")
+        log.erro(f"Falha membersihkan log: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -132,12 +132,12 @@ async def truncate_logs(token: str = Depends(verify_panel_token)):
         files_deleted = await asyncio.to_thread(clear_request_body_logs)
 
         return JSONResponse(content={
-            "message": "Seluruh log berhasil dihapus (tabel diinisialisasi ulang)",
+            "message": "Seluruh log sucesso excluído (tabel diinisialisasi ulang)",
             "deleted": total,
             "files_deleted": files_deleted,
         })
     except Exception as e:
-        log.error(f"Gagal mengosongkan log: {e}")
+        log.erro(f"Falha mengosongkan log: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -155,7 +155,7 @@ async def get_request_body_log(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal membaca log payload: {e}")
+        log.erro(f"Falha membaca log payload: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

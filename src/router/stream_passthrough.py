@@ -16,12 +16,12 @@ async def read_first_async_item(iterator: AsyncIterator[Any]) -> Any:
     return await iterator.__anext__()
 
 
-async def build_streaming_response_or_error(
+async def build_streaming_response_or_erro(
     iterator: AsyncIterator[Any],
     media_type: str = "text/event-stream",
 ):
     """
-    Prefetch the first async item so router code can return an upstream error
+    Prefetch the first async item so router code can return an upstream erro
     response directly before FastAPI commits a 200 streaming response.
     """
     try:

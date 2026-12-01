@@ -58,7 +58,7 @@ def extract_usage_tokens(source: Any) -> Dict[str, int]:
             if value is not None:
                 try:
                     return int(value)
-                except (TypeError, ValueError):
+                except (TypeErro, ValueErro):
                     continue
         return 0
 
@@ -83,7 +83,7 @@ def extract_usage_tokens(source: Any) -> Dict[str, int]:
                 if value is not None:
                     try:
                         cached_tokens = int(value)
-                    except (TypeError, ValueError):
+                    except (TypeErro, ValueErro):
                         cached_tokens = 0
                     break
 

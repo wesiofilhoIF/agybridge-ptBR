@@ -66,7 +66,7 @@ export default function UsageLogs() {
   const [rangeHours, setRangeHours] = useState(24);
   const [statusFilter, setStatusFilter] = useState("all");
   const [formatFilter, setFormatFilter] = useState("");
-  const [modelFilter, setModeloFilter] = useState("");
+  const [modeloFilter, setModelooFilter] = useState("");
   const [statusCodeFilter, setStatusCodeFilter] = useState("");
   const [message, setMessage] = useState(null);
 
@@ -85,7 +85,7 @@ export default function UsageLogs() {
         limit: pageSize,
         status: statusFilter,
         api_format: formatFilter || undefined,
-        model_name: modelFilter.trim() || undefined,
+        modelo_name: modeloFilter.trim() || undefined,
         status_code: statusCodeFilter.trim() ? Number(statusCodeFilter.trim()) : undefined,
         start_timestamp: start ?? undefined,
       };
@@ -93,11 +93,11 @@ export default function UsageLogs() {
       setItems(res.data.items || []);
       setTotal(res.data.total || 0);
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Falha memuat log" });
+      setMessage({ type: "erro", text: err.response?.data?.detail || "Falha carregando log" });
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, statusFilter, formatFilter, modelFilter, statusCodeFilter, getStartTimestamp]);
+  }, [page, pageSize, statusFilter, formatFilter, modeloFilter, statusCodeFilter, getStartTimestamp]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -128,24 +128,24 @@ export default function UsageLogs() {
     setClearing(true);
     try {
       const res = await api.post("/usage-logs/clear", null, { params: { days: 3 } });
-      setMessage({ type: "success", text: res.data.message || "Log berhasil dibersihkan" });
+      setMessage({ type: "success", text: res.data.message || "Log sucesso dibersihkan" });
       refresh();
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Falha membersihkan log" });
+      setMessage({ type: "erro", text: err.response?.data?.detail || "Falha membersihkan log" });
     } finally {
       setClearing(false);
     }
   };
 
   const truncateLogs = async () => {
-    if (!window.confirm("Apakah Você yakin ingin menghapus SELURUH riwayat log panggilan API? Tindakan ini permanen.")) return;
+    if (!window.confirm("Apakah Você yakin ingin excluindo SELURUH riwayat log panggilan API? Tindakan ini permanen.")) return;
     setClearing(true);
     try {
       const res = await api.post("/usage-logs/clear", null, { params: { days: 0 } });
-      setMessage({ type: "success", text: res.data.message || "Seluruh log berhasil dihapus" });
+      setMessage({ type: "success", text: res.data.message || "Seluruh log sucesso excluído" });
       refresh();
     } catch (err) {
-      setMessage({ type: "error", text: err.response?.data?.detail || "Falha menghapus log" });
+      setMessage({ type: "erro", text: err.response?.data?.detail || "Falha excluindo log" });
     } finally {
       setClearing(false);
     }
@@ -210,7 +210,7 @@ export default function UsageLogs() {
               <XCircle size={20} className="text-red-400" />
             </div>
             <div className="min-w-0">
-              <div className="text-xl font-bold text-red-400">{stats.error_count}</div>
+              <div className="text-xl font-bold text-red-400">{stats.erro_count}</div>
               <div className="text-xs text-gray-500">Falha</div>
             </div>
           </div>
@@ -273,7 +273,7 @@ export default function UsageLogs() {
           options={[
             { value: "all", label: "Status: Semua" },
             { value: "success", label: "Hanya Sucesso" },
-            { value: "error", label: "Hanya Falha" },
+            { value: "erro", label: "Hanya Falha" },
           ]}
         />
         <Select
@@ -288,9 +288,9 @@ export default function UsageLogs() {
           ]}
         />
         <input
-          value={modelFilter}
-          onChange={(e) => { setModeloFilter(e.target.value); setPage(1); }}
-          placeholder="Buscar model..."
+          value={modeloFilter}
+          onChange={(e) => { setModelooFilter(e.target.value); setPage(1); }}
+          placeholder="Buscar modelo..."
           className="w-full sm:w-40 bg-dark-800 border border-dark-600 rounded-lg px-3 py-2 text-gray-200 text-xs sm:text-sm placeholder-gray-500"
         />
         <input
@@ -329,9 +329,9 @@ export default function UsageLogs() {
                     <span className={`text-xs px-1.5 py-0.5 rounded ${item.success ? "bg-green-500/15 text-green-400" : "bg-red-500/15 text-red-400"}`}>
                       {item.success ? "✓ Sucesso" : `✗ ${item.status_code || "Falha"}`}
                     </span>
-                    <span className="text-sm font-medium text-gray-200 truncate">{item.model_name || "(unknown)"}</span>
-                    {item.upstream_model_name && item.upstream_model_name !== item.model_name && (
-                      <span className="text-xs text-gray-500 truncate" title="Modelo Upstream">→ {item.upstream_model_name}</span>
+                    <span className="text-sm font-medium text-gray-200 truncate">{item.modelo_name || "(unknown)"}</span>
+                    {item.upstream_modelo_name && item.upstream_modelo_name !== item.modelo_name && (
+                      <span className="text-xs text-gray-500 truncate" title="Modeloo Upstream">→ {item.upstream_modelo_name}</span>
                     )}
                     <span className="text-xs px-1.5 py-0.5 rounded bg-dark-700 text-gray-400">
                       {item.api_format === "openai" ? "OpenAI" : item.api_format === "gemini" ? "Gemini" : item.api_format === "anthropic" ? "Claude" : item.api_format || "?"}
@@ -401,8 +401,8 @@ export default function UsageLogs() {
                 ["Status", detail.success ? "Sucesso" : `Falha (${detail.status_code})`],
                 ["Format API", detail.api_format || "-"],
                 ["IP Klien", detail.client_ip || "-"],
-                ["Modelo Diminta", detail.model_name || "-"],
-                ["Modelo Upstream", detail.upstream_model_name || detail.model_name || "-"],
+                ["Modeloo Diminta", detail.modelo_name || "-"],
+                ["Modeloo Upstream", detail.upstream_modelo_name || detail.modelo_name || "-"],
                 ["Conta / Kredensial", detail.credential_email || "-"],
                 ["Streaming (SSE)", detail.is_stream ? "Ya" : "Tidak"],
                 ["Durasi", `${(detail.use_time || 0).toFixed(2)} detik`],
@@ -414,11 +414,11 @@ export default function UsageLogs() {
                   <span className="font-mono text-gray-200 text-xs sm:text-sm text-right break-all max-w-[65%]">{v}</span>
                 </div>
               ))}
-              {detail.error_message && (
+              {detail.erro_message && (
                 <div>
-                  <div className="text-gray-500 mb-1">Pesan Kesalahan</div>
+                  <div className="text-gray-500 mb-1">Pesan Erro</div>
                   <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 text-xs text-red-300 break-all">
-                    {detail.error_message}
+                    {detail.erro_message}
                   </div>
                 </div>
               )}
@@ -436,7 +436,7 @@ export default function UsageLogs() {
                     </button>
                   </div>
                   <p className="text-xs text-gray-500 mt-1.5">
-                    Payload lengkap (header dan body) disimpan untuk memudahkan investigasi error upstream (seperti 400).
+                    Payload lengkap (header dan body) salvo untuk memudahkan investigasi erro upstream (seperti 400).
                   </p>
                 </div>
               )}
@@ -453,7 +453,7 @@ export default function UsageLogs() {
               <div className="py-8 text-center text-sm text-gray-400">
                 <AlertTriangle size={28} className="mx-auto mb-3 text-amber-400" />
                 <div>{detailBody.__message}</div>
-                <div className="text-xs text-gray-500 mt-2">Berkas log di disk kemungkinan telah dibersihkan atau dihapus manual.</div>
+                <div className="text-xs text-gray-500 mt-2">Berkas log di disk kemungkinan telah dibersihkan atau excluído manual.</div>
               </div>
             ) : (
               <>
@@ -487,10 +487,10 @@ export default function UsageLogs() {
                       <pre className="bg-dark-800 border border-dark-600 rounded-lg p-2.5 overflow-x-auto text-gray-200 whitespace-pre-wrap break-all">{formatMaybeJson(detailBody.response_body)}</pre>
                     </div>
                   )}
-                  {detailBody.error_message && (
+                  {detailBody.erro_message && (
                     <div>
                       <div className="text-gray-400 mb-1">Ringkasan Erro</div>
-                      <pre className="bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 overflow-x-auto text-red-300 whitespace-pre-wrap break-all">{detailBody.error_message}</pre>
+                      <pre className="bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 overflow-x-auto text-red-300 whitespace-pre-wrap break-all">{detailBody.erro_message}</pre>
                     </div>
                   )}
                 </div>

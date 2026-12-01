@@ -15,9 +15,9 @@ from typing import Any, Dict, List, Optional, Callable, Tuple
 from fastapi import Response
 from config import (
     get_antigravity_api_url,
-    get_auto_ban_error_codes,
+    get_auto_ban_erro_codes,
     get_request_log_enabled,
-    get_request_log_error_codes,
+    get_request_log_erro_codes,
     get_usage_log_enabled,
 )
 from log import log
@@ -27,7 +27,7 @@ from src.credential_manager import (
     get_valid_credential,
 )
 from src.httpx_client import stream_post_async, post_async
-from src.models import Model, model_to_dict
+from src.modelos import Modelo, modelo_to_dict
 from src.utils import ANTIGRAVITY_USER_AGENT
 from src.session_cache import derive_session_key
 from src.usage_log import (
@@ -39,10 +39,10 @@ from src.request_body_log import record_request_body
 
 # Common utility functions
 from src.api.utils import (
-    handle_error_with_retry,
+    handle_erro_with_retry,
     get_retry_config,
     record_api_call_success,
-    record_api_call_error,
+    record_api_call_erro,
     parse_and_log_cooldown,
 )
 
@@ -73,11 +73,11 @@ def _generate_request_id() -> str:
     return f"agent/{uuid.uuid4()}/{ms}/{trajectory_id}/{step}"
 
 
-def _build_labels(model: str, trajectory_id: str, step: int) -> Dict[str, str]:
-    used_claude = "claude" in model.lower()
+def _build_labels(modelo: str, trajectory_id: str, step: int) -> Dict[str, str]:
+    used_claude = "claude" in modelo.lower()
     return {
         "last_step_index": str(step),
-        "model_enum": model,
+        "modelo_enum": modelo,
         "trajectory_id": trajectory_id,
         "used_claude": str(used_claude).lower(),
         "used_claude_conservative": str(used_claude).lower(),
@@ -114,7 +114,7 @@ def _sanitize_antigravity_headers(extra_headers: Optional[Dict[str, str]]) -> Di
 
 async def wrap_cli_request(
     gemini_request: Dict[str, Any],
-    model: str,
+    modelo: str,
     project_id: str,
 ) -> Tuple[Dict[str, Any], str]:
     """
@@ -138,7 +138,7 @@ async def wrap_cli_request(
         inner["sessionId"] = session_id
 
     # Inject labels
-    inner["labels"] = _build_labels(model, session_id, 1)
+    inner["labels"] = _build_labels(modelo, session_id, 1)
 
     # toolConfig defaults to VALIDATED (rebuild these layers so caller's dict is not mutated)
     src_tool_config = inner.get("toolConfig") or {}
@@ -155,7 +155,7 @@ async def wrap_cli_request(
         "project": project_id,
         "requestId": request_id,
         "request": inner,
-        "model": model,
+        "modelo": modelo,
         "requestType": "agent",
     }
     return payload, request_id
@@ -166,7 +166,7 @@ async def wrap_cli_request(
 def build_antigravity_headers(
     access_token: str,
     extra_headers: Optional[Dict[str, str]] = None,
-    model_name: str = "",
+    modelo_name: str = "",
 ) -> Dict[str, str]:
     """Build Antigravity CLI API request headers."""
     headers = {
@@ -182,9 +182,9 @@ def build_antigravity_headers(
     for key, value in _sanitize_antigravity_headers(extra_headers).items():
         headers.setdefault(key, value)
 
-    # Set requestType based on model name
-    if model_name:
-        if "image" in model_name.lower():
+    # Set requestType based on modelo name
+    if modelo_name:
+        if "image" in modelo_name.lower():
             headers["requestType"] = "image_gen"
         else:
             headers["requestType"] = "agent"
@@ -192,9 +192,9 @@ def build_antigravity_headers(
     return headers
 
 
-def _is_retryable_status(status_code: int, disable_error_codes: List[int]) -> bool:
+def _is_retryable_status(status_code: int, disable_erro_codes: List[int]) -> bool:
     """Determine if status code is retryable."""
-    return status_code in (429, 503) or status_code in disable_error_codes
+    return status_code in (429, 503) or status_code in disable_erro_codes
 
 
 async def _switch_credential_for_retry(
@@ -226,34 +226,34 @@ async def _switch_credential_for_retry(
 
 # ==================== Streaming and Non-Streaming Request Functions ====================
 
-def _derive_session_key(model_name: str, body: Dict[str, Any]) -> Optional[str]:
+def _derive_session_key(modelo_name: str, body: Dict[str, Any]) -> Optional[str]:
     """Derive session key from API request body (for credential affinity cache mode)
 
-    body format: {"model": ..., "request": <normalized Gemini request>}
-    hash(model + systemInstruction or first user message)
+    body format: {"modelo": ..., "request": <normalized Gemini request>}
+    hash(modelo + systemInstruction or first user message)
     """
     inner = body.get("request") if isinstance(body.get("request"), dict) else body
-    return derive_session_key(model_name, inner)
+    return derive_session_key(modelo_name, inner)
 
 
 def _base_log_entry(
-    model_name: str,
+    modelo_name: str,
     email: str,
     is_stream: bool,
     log_ctx: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Build common fields for request log entry
 
-    model_name: Actual upstream model name used (mapped)
-    log_ctx.client_model: Original model name requested by client
+    modelo_name: Actual upstream modelo name used (mapped)
+    log_ctx.client_modelo: Original modelo name requested by client
     """
     ctx = log_ctx or {}
     return {
         "request_id": ctx.get("request_id") or new_request_id(),
         "api_format": ctx.get("api_format", ""),
         "client_ip": ctx.get("client_ip", ""),
-        "model_name": ctx.get("client_model") or model_name,
-        "upstream_model_name": model_name,
+        "modelo_name": ctx.get("client_modelo") or modelo_name,
+        "upstream_modelo_name": modelo_name,
         "credential_email": email,
         "is_stream": is_stream,
     }
@@ -261,7 +261,7 @@ def _base_log_entry(
 
 async def _record_request_body_detail(
     status_code: int,
-    error_message: str,
+    erro_message: str,
     log_entry: Dict[str, Any],
     *,
     url: str,
@@ -274,13 +274,13 @@ async def _record_request_body_detail(
     try:
         if not await get_request_log_enabled():
             return ""
-        if status_code not in await get_request_log_error_codes():
+        if status_code not in await get_request_log_erro_codes():
             return ""
 
         rel_path = await record_request_body(
             request_id=str(log_entry.get("request_id", "")),
-            model_name=str(log_entry.get("model_name", "")),
-            upstream_model_name=str(log_entry.get("upstream_model_name", "")),
+            modelo_name=str(log_entry.get("modelo_name", "")),
+            upstream_modelo_name=str(log_entry.get("upstream_modelo_name", "")),
             credential_email=str(log_entry.get("credential_email", "")),
             is_stream=is_stream,
             status_code=status_code,
@@ -288,7 +288,7 @@ async def _record_request_body_detail(
             headers=headers,
             payload=payload,
             response_body=response_body,
-            error_message=error_message,
+            erro_message=erro_message,
         )
         return rel_path or ""
     except Exception as e:
@@ -311,20 +311,20 @@ async def stream_request(
         headers: Additional headers
 
     Yields:
-        Response object (on error) or bytes/str stream (on success)
+        Response object (on erro) or bytes/str stream (on success)
     """
-    model_name = body.get("model", "")
+    modelo_name = body.get("modelo", "")
 
     # Request log: start time and base entry
-    log_entry = _base_log_entry(model_name, "", True, log_ctx)
+    log_entry = _base_log_entry(modelo_name, "", True, log_ctx)
     log_start_time = time.time()
 
     # Credential affinity: derive session key
-    session_key = _derive_session_key(model_name, body)
+    session_key = _derive_session_key(modelo_name, body)
 
     # 1. Fetch valid credential
     cred_result = await get_valid_credential(
-        model_name=model_name, session_key=session_key
+        modelo_name=modelo_name, session_key=session_key
     )
 
     if not cred_result:
@@ -339,14 +339,14 @@ async def stream_request(
                 yield chunk
             return
 
-        log.error("[ANTIGRAVITY STREAM] No valid credentials available")
+        log.erro("[ANTIGRAVITY STREAM] No valid credentials available")
         log_entry.update({
             "status_code": 500, "success": False,
-            "error_message": "No valid credentials available", "use_time": time.time() - log_start_time,
+            "erro_message": "No valid credentials available", "use_time": time.time() - log_start_time,
         })
         await record_usage_log(log_entry)
         yield Response(
-            content=json.dumps({"error": "No valid credentials available"}),
+            content=json.dumps({"erro": "No valid credentials available"}),
             status_code=500,
             media_type="application/json"
         )
@@ -358,14 +358,14 @@ async def stream_request(
     project_id = credential_data.get("project_id", "")
 
     if not access_token:
-        log.error(f"[ANTIGRAVITY STREAM] No access token in credential: {current_file}")
+        log.erro(f"[ANTIGRAVITY STREAM] No access token in credential: {current_file}")
         log_entry.update({
             "status_code": 500, "success": False,
-            "error_message": "Missing access token in credential", "use_time": time.time() - log_start_time,
+            "erro_message": "Missing access token in credential", "use_time": time.time() - log_start_time,
         })
         await record_usage_log(log_entry)
         yield Response(
-            content=json.dumps({"error": "Missing access token in credential"}),
+            content=json.dumps({"erro": "Missing access token in credential"}),
             status_code=500,
             media_type="application/json"
         )
@@ -373,26 +373,26 @@ async def stream_request(
 
     # 2. Build URL and headers
     target_url = f"{await get_antigravity_api_url()}/v1internal:streamGenerateContent?alt=sse"
-    auth_headers = build_antigravity_headers(access_token, headers, model_name)
+    auth_headers = build_antigravity_headers(access_token, headers, modelo_name)
 
     # Build CLI format request body
     inner_request = body.get("request", body)
-    final_payload, _ = await wrap_cli_request(inner_request, model_name, project_id)
+    final_payload, _ = await wrap_cli_request(inner_request, modelo_name, project_id)
 
     # 3. Call stream_post_async
     retry_config = await get_retry_config()
     max_retries = retry_config["max_retries"]
     retry_interval = retry_config["retry_interval"]
 
-    DISABLE_ERROR_CODES = await get_auto_ban_error_codes()
-    last_error_response = None
-    last_error_body = ""
+    DISABLE_ERROR_CODES = await get_auto_ban_erro_codes()
+    last_erro_response = None
+    last_erro_body = ""
     next_cred_task = None
 
     async def refresh_credential_fast():
         nonlocal current_file, access_token, auth_headers, project_id, final_payload
         cred_result = await get_valid_credential(
-            model_name=model_name, session_key=session_key
+            modelo_name=modelo_name, session_key=session_key
         )
         if not cred_result:
             return None
@@ -422,15 +422,15 @@ async def stream_request(
         usage_tokens: Dict[str, int] = {}
         attempt_start_time = time.time()
 
-        async def _log_stream_result(status_code: int, success: bool, error_message: str = "") -> None:
+        async def _log_stream_result(status_code: int, success: bool, erro_message: str = "") -> None:
             request_log_file = await _record_request_body_detail(
                 status_code,
-                error_message,
+                erro_message,
                 log_entry,
                 url=target_url,
                 headers=auth_headers,
                 payload=final_payload,
-                response_body=last_error_body,
+                response_body=last_erro_body,
                 is_stream=True,
             )
 
@@ -440,7 +440,7 @@ async def stream_request(
                 "status_code": status_code,
                 "success": success,
                 "use_time": time.time() - attempt_start_time,
-                "error_message": error_message[:500],
+                "erro_message": erro_message[:500],
                 "request_log_file": request_log_file,
                 **usage_tokens,
             })
@@ -454,59 +454,59 @@ async def stream_request(
             ):
                 if isinstance(chunk, Response):
                     status_code = chunk.status_code
-                    last_error_response = chunk
+                    last_erro_response = chunk
 
-                    error_body = None
+                    erro_body = None
                     try:
-                        error_body = chunk.body.decode('utf-8') if isinstance(chunk.body, bytes) else str(chunk.body)
+                        erro_body = chunk.body.decode('utf-8') if isinstance(chunk.body, bytes) else str(chunk.body)
                     except Exception:
-                        error_body = ""
-                    last_error_body = error_body or ""
+                        erro_body = ""
+                    last_erro_body = erro_body or ""
 
                     if _is_retryable_status(status_code, DISABLE_ERROR_CODES):
-                        log.warning(f"[ANTIGRAVITY STREAM] Stream request failed (status={status_code}), credential: {current_file}, response: {error_body[:500] if error_body else 'none'}")
+                        log.warning(f"[ANTIGRAVITY STREAM] Stream request failed (status={status_code}), credential: {current_file}, response: {erro_body[:500] if erro_body else 'none'}")
 
                         cooldown_until = None
-                        if (status_code == 429 or status_code == 503) and error_body:
+                        if (status_code == 429 or status_code == 503) and erro_body:
                             try:
-                                cooldown_until = await parse_and_log_cooldown(error_body)
+                                cooldown_until = await parse_and_log_cooldown(erro_body)
                             except Exception:
                                 pass
 
                         if next_cred_task is None and attempt < max_retries:
                             next_cred_task = asyncio.create_task(
                                 get_valid_credential(
-                                    model_name=model_name, session_key=session_key
+                                    modelo_name=modelo_name, session_key=session_key
                                 )
                             )
 
-                        await record_api_call_error(current_file, status_code, cooldown_until, model_name=model_name,
-                            error_message=error_body
+                        await record_api_call_erro(current_file, status_code, cooldown_until, modelo_name=modelo_name,
+                            erro_message=erro_body
                         )
-                        await _log_stream_result(status_code, False, error_body[:500] or f"HTTP {status_code}")
+                        await _log_stream_result(status_code, False, erro_body[:500] or f"HTTP {status_code}")
 
-                        should_retry = await handle_error_with_retry(status_code, current_file, retry_config["retry_enabled"], attempt, max_retries, retry_interval)
+                        should_retry = await handle_erro_with_retry(status_code, current_file, retry_config["retry_enabled"], attempt, max_retries, retry_interval)
 
                         if should_retry and attempt < max_retries:
                             need_retry = True
                             break
                         else:
-                            log.error("[ANTIGRAVITY STREAM] Max retries reached or should not retry, returning original error")
+                            log.erro("[ANTIGRAVITY STREAM] Max retries reached or should not retry, returning original erro")
                             yield chunk
                             return
                     else:
-                        log.error(f"[ANTIGRAVITY STREAM] Stream request failed with non-retryable status (status={status_code}), credential: {current_file}, response: {error_body[:500] if error_body else 'none'}")
-                        await record_api_call_error(current_file, status_code, None, model_name=model_name,
-                            error_message=error_body
+                        log.erro(f"[ANTIGRAVITY STREAM] Stream request failed with non-retryable status (status={status_code}), credential: {current_file}, response: {erro_body[:500] if erro_body else 'none'}")
+                        await record_api_call_erro(current_file, status_code, None, modelo_name=modelo_name,
+                            erro_message=erro_body
                         )
-                        await _log_stream_result(status_code, False, error_body[:500] or f"HTTP {status_code}")
+                        await _log_stream_result(status_code, False, erro_body[:500] or f"HTTP {status_code}")
                         yield chunk
                         return
                 else:
                     if not success_recorded:
-                        await record_api_call_success(current_file, model_name=model_name)
+                        await record_api_call_success(current_file, modelo_name=modelo_name)
                         success_recorded = True
-                        log.debug(f"[ANTIGRAVITY STREAM] Began receiving streaming response, model: {model_name}")
+                        log.debug(f"[ANTIGRAVITY STREAM] Began receiving streaming response, modelo: {modelo_name}")
 
                     # Extract token usage from stream chunk (hot path optimization):
                     # usageMetadata almost only appears at the tail chunk of the stream.
@@ -525,22 +525,22 @@ async def stream_request(
                     yield chunk
 
             if success_recorded:
-                log.debug(f"[ANTIGRAVITY STREAM] Stream response complete, model: {model_name}")
+                log.debug(f"[ANTIGRAVITY STREAM] Stream response complete, modelo: {modelo_name}")
                 await _log_stream_result(200, True)
                 return
             elif not need_retry:
                 log.warning(f"[ANTIGRAVITY STREAM] Empty response received from API, credential: {current_file}")
-                await record_api_call_error(current_file, 200, None, model_name=model_name,
-                    error_message="Empty response from API"
+                await record_api_call_erro(current_file, 200, None, modelo_name=modelo_name,
+                    erro_message="Empty response from API"
                 )
                 await _log_stream_result(200, False, "Empty response from API")
 
                 if attempt < max_retries:
                     need_retry = True
                 else:
-                    log.error("[ANTIGRAVITY STREAM] Empty response reached max retries")
+                    log.erro("[ANTIGRAVITY STREAM] Empty response reached max retries")
                     yield Response(
-                        content=json.dumps({"error": "Empty response from service"}),
+                        content=json.dumps({"erro": "Empty response from service"}),
                         status_code=500,
                         media_type="application/json"
                     )
@@ -566,9 +566,9 @@ async def stream_request(
                             yield chunk
                         return
 
-                    log.error("[ANTIGRAVITY STREAM] No available credentials or tokens during retry")
+                    log.erro("[ANTIGRAVITY STREAM] No available credentials or tokens during retry")
                     yield Response(
-                        content=json.dumps({"error": "No available credentials"}),
+                        content=json.dumps({"erro": "No available credentials"}),
                         status_code=500,
                         media_type="application/json"
                     )
@@ -582,19 +582,19 @@ async def stream_request(
             raise
 
         except Exception as e:
-            is_timeout = isinstance(e, (asyncio.TimeoutError,)) or "timeout" in type(e).__name__.lower() or "timeout" in str(e).lower()
+            is_timeout = isinstance(e, (asyncio.TimeoutErro,)) or "timeout" in type(e).__name__.lower() or "timeout" in str(e).lower()
             if is_timeout and current_file:
                 from src.account_health import mark_credential_hung
                 await mark_credential_hung(current_file, f"Stream timeout exception: {e}")
 
-            log.error(f"[ANTIGRAVITY STREAM] Stream request exception: {e}, credential: {current_file}")
+            log.erro(f"[ANTIGRAVITY STREAM] Stream request exception: {e}, credential: {current_file}")
             if attempt < max_retries:
                 log.info(f"[ANTIGRAVITY STREAM] Retrying after exception (attempt {attempt + 2}/{max_retries + 1})...")
                 await _log_stream_result(500, False, f"Exception: {e}")
                 await asyncio.sleep(retry_interval)
                 continue
             else:
-                log.error(f"[ANTIGRAVITY STREAM] All retries failed, final exception: {e}")
+                log.erro(f"[ANTIGRAVITY STREAM] All retries failed, final exception: {e}")
                 await _log_stream_result(500, False, f"Exception: {e}")
 
                 from src.fallback import is_fallback_available, fallback_stream_request
@@ -606,17 +606,17 @@ async def stream_request(
                         yield chunk
                     return
 
-                if last_error_response:
-                    yield last_error_response
+                if last_erro_response:
+                    yield last_erro_response
                 else:
                     yield Response(
-                        content=json.dumps({"error": f"Stream request exception: {str(e)}"}),
+                        content=json.dumps({"erro": f"Stream request exception: {str(e)}"}),
                         status_code=500,
                         media_type="application/json"
                     )
                 return
 
-    log.error("[ANTIGRAVITY STREAM] All retries exhausted")
+    log.erro("[ANTIGRAVITY STREAM] All retries exhausted")
     from src.fallback import is_fallback_available, fallback_stream_request
     if await is_fallback_available():
         log.warning("[ANTIGRAVITY STREAM] All retries exhausted, falling back to key-based API (jalur ber-key)...")
@@ -626,11 +626,11 @@ async def stream_request(
             yield chunk
         return
 
-    if last_error_response:
-        yield last_error_response
+    if last_erro_response:
+        yield last_erro_response
     else:
         yield Response(
-            content=json.dumps({"error": "Request failed, all retries exhausted"}),
+            content=json.dumps({"erro": "Request failed, all retries exhausted"}),
             status_code=429,
             media_type="application/json"
         )
@@ -652,27 +652,27 @@ async def non_stream_request(
     Returns:
         Response object
     """
-    model_name = body.get("model", "")
+    modelo_name = body.get("modelo", "")
 
-    log_entry = _base_log_entry(model_name, "", False, log_ctx)
+    log_entry = _base_log_entry(modelo_name, "", False, log_ctx)
     log_start_time = time.time()
 
     target_url = ""
     auth_headers: Optional[Dict[str, str]] = None
     final_payload: Dict[str, Any] = {}
-    last_error_body = ""
+    last_erro_body = ""
     current_file = ""
     attempt_start_time = time.time()
 
-    async def _log_result(status_code: int, success: bool, response_content: Any = None, error_message: str = "") -> None:
+    async def _log_result(status_code: int, success: bool, response_content: Any = None, erro_message: str = "") -> None:
         request_log_file = await _record_request_body_detail(
             status_code,
-            error_message,
+            erro_message,
             log_entry,
             url=target_url,
             headers=auth_headers,
             payload=final_payload,
-            response_body=last_error_body,
+            response_body=last_erro_body,
             is_stream=False,
         )
 
@@ -686,15 +686,15 @@ async def non_stream_request(
             "status_code": status_code,
             "success": success,
             "use_time": time.time() - attempt_start_time,
-            "error_message": error_message[:500],
+            "erro_message": erro_message[:500],
             "request_log_file": request_log_file,
             **tokens,
         })
 
-    session_key = _derive_session_key(model_name, body)
+    session_key = _derive_session_key(modelo_name, body)
 
     cred_result = await get_valid_credential(
-        model_name=model_name, session_key=session_key
+        modelo_name=modelo_name, session_key=session_key
     )
 
     if not cred_result:
@@ -707,10 +707,10 @@ async def non_stream_request(
                 body, headers=headers, log_ctx=log_ctx
             )
 
-        log.error("[ANTIGRAVITY] No valid credentials available")
-        await _log_result(500, False, error_message="No valid credentials available")
+        log.erro("[ANTIGRAVITY] No valid credentials available")
+        await _log_result(500, False, erro_message="No valid credentials available")
         return Response(
-            content=json.dumps({"error": "No valid credentials available"}),
+            content=json.dumps({"erro": "No valid credentials available"}),
             status_code=500,
             media_type="application/json"
         )
@@ -721,32 +721,32 @@ async def non_stream_request(
     project_id = credential_data.get("project_id", "")
 
     if not access_token:
-        log.error(f"[ANTIGRAVITY] No access token in credential: {current_file}")
-        await _log_result(500, False, error_message="Missing access token in credential")
+        log.erro(f"[ANTIGRAVITY] No access token in credential: {current_file}")
+        await _log_result(500, False, erro_message="Missing access token in credential")
         return Response(
-            content=json.dumps({"error": "Missing access token in credential"}),
+            content=json.dumps({"erro": "Missing access token in credential"}),
             status_code=500,
             media_type="application/json"
         )
 
     target_url = f"{await get_antigravity_api_url()}/v1internal:generateContent"
-    auth_headers = build_antigravity_headers(access_token, headers, model_name)
+    auth_headers = build_antigravity_headers(access_token, headers, modelo_name)
 
     inner_request = body.get("request", body)
-    final_payload, _ = await wrap_cli_request(inner_request, model_name, project_id)
+    final_payload, _ = await wrap_cli_request(inner_request, modelo_name, project_id)
 
     retry_config = await get_retry_config()
     max_retries = retry_config["max_retries"]
     retry_interval = retry_config["retry_interval"]
 
-    DISABLE_ERROR_CODES = await get_auto_ban_error_codes()
-    last_error_response = None
+    DISABLE_ERROR_CODES = await get_auto_ban_erro_codes()
+    last_erro_response = None
     next_cred_task = None
 
     async def refresh_credential_fast():
         nonlocal current_file, access_token, auth_headers, project_id, final_payload
         cred_result = await get_valid_credential(
-            model_name=model_name, session_key=session_key
+            modelo_name=modelo_name, session_key=session_key
         )
         if not cred_result:
             return None
@@ -786,22 +786,22 @@ async def non_stream_request(
             if status_code == 200:
                 if not response.content or len(response.content) == 0:
                     log.warning(f"[ANTIGRAVITY] Received 200 response with empty body, credential: {current_file}")
-                    await record_api_call_error(current_file, 200, None, model_name=model_name,
-                        error_message="Empty response from API"
+                    await record_api_call_erro(current_file, 200, None, modelo_name=modelo_name,
+                        erro_message="Empty response from API"
                     )
-                    await _log_result(200, False, error_message="Empty response from API")
+                    await _log_result(200, False, erro_message="Empty response from API")
 
                     if attempt < max_retries:
                         need_retry = True
                     else:
-                        log.error("[ANTIGRAVITY] Empty response reached max retries")
+                        log.erro("[ANTIGRAVITY] Empty response reached max retries")
                         return Response(
-                            content=json.dumps({"error": "Empty response from service"}),
+                            content=json.dumps({"erro": "Empty response from service"}),
                             status_code=500,
                             media_type="application/json"
                         )
                 else:
-                    await record_api_call_success(current_file, model_name=model_name)
+                    await record_api_call_success(current_file, modelo_name=modelo_name)
                     await _log_result(200, True, response_content=response.content)
                     return Response(
                         content=response.content,
@@ -810,55 +810,55 @@ async def non_stream_request(
                     )
 
             if status_code != 200:
-                last_error_response = Response(
+                last_erro_response = Response(
                     content=response.content,
                     status_code=status_code,
                     headers=dict(response.headers)
                 )
 
-                error_text = ""
+                erro_text = ""
                 try:
-                    error_text = response.text
+                    erro_text = response.text
                 except Exception:
                     pass
-                last_error_body = error_text
+                last_erro_body = erro_text
 
                 if _is_retryable_status(status_code, DISABLE_ERROR_CODES):
-                    log.warning(f"[ANTIGRAVITY] Non-stream request failed (status={status_code}), credential: {current_file}, response: {error_text[:500] if error_text else 'none'}")
+                    log.warning(f"[ANTIGRAVITY] Non-stream request failed (status={status_code}), credential: {current_file}, response: {erro_text[:500] if erro_text else 'none'}")
 
                     cooldown_until = None
-                    if (status_code == 429 or status_code == 503) and error_text:
+                    if (status_code == 429 or status_code == 503) and erro_text:
                         try:
-                            cooldown_until = await parse_and_log_cooldown(error_text)
+                            cooldown_until = await parse_and_log_cooldown(erro_text)
                         except Exception:
                             pass
 
                     if next_cred_task is None and attempt < max_retries:
                         next_cred_task = asyncio.create_task(
                             get_valid_credential(
-                                model_name=model_name, session_key=session_key
+                                modelo_name=modelo_name, session_key=session_key
                             )
                         )
 
-                    await record_api_call_error(current_file, status_code, cooldown_until, model_name=model_name,
-                        error_message=error_text
+                    await record_api_call_erro(current_file, status_code, cooldown_until, modelo_name=modelo_name,
+                        erro_message=erro_text
                     )
-                    await _log_result(status_code, False, error_message=error_text[:500] or f"HTTP {status_code}")
+                    await _log_result(status_code, False, erro_message=erro_text[:500] or f"HTTP {status_code}")
 
-                    should_retry = await handle_error_with_retry(status_code, current_file, retry_config["retry_enabled"], attempt, max_retries, retry_interval)
+                    should_retry = await handle_erro_with_retry(status_code, current_file, retry_config["retry_enabled"], attempt, max_retries, retry_interval)
 
                     if should_retry and attempt < max_retries:
                         need_retry = True
                     else:
-                        log.error("[ANTIGRAVITY] Max retries reached or should not retry, returning original error")
-                        return last_error_response
+                        log.erro("[ANTIGRAVITY] Max retries reached or should not retry, returning original erro")
+                        return last_erro_response
                 else:
-                    log.error(f"[ANTIGRAVITY] Non-stream request failed with non-retryable status (status={status_code}), credential: {current_file}, response: {error_text[:500] if error_text else 'none'}")
-                    await record_api_call_error(current_file, status_code, None, model_name=model_name,
-                        error_message=error_text
+                    log.erro(f"[ANTIGRAVITY] Non-stream request failed with non-retryable status (status={status_code}), credential: {current_file}, response: {erro_text[:500] if erro_text else 'none'}")
+                    await record_api_call_erro(current_file, status_code, None, modelo_name=modelo_name,
+                        erro_message=erro_text
                     )
-                    await _log_result(status_code, False, error_message=error_text[:500] or f"HTTP {status_code}")
-                    return last_error_response
+                    await _log_result(status_code, False, erro_message=erro_text[:500] or f"HTTP {status_code}")
+                    return last_erro_response
 
             if need_retry:
                 log.info(f"[ANTIGRAVITY] Retrying request (attempt {attempt + 2}/{max_retries + 1})...")
@@ -878,29 +878,29 @@ async def non_stream_request(
                             body, headers=headers, log_ctx=log_ctx
                         )
 
-                    log.error("[ANTIGRAVITY] No available credentials or tokens during retry")
+                    log.erro("[ANTIGRAVITY] No available credentials or tokens during retry")
                     return Response(
-                        content=json.dumps({"error": "No available credentials"}),
+                        content=json.dumps({"erro": "No available credentials"}),
                         status_code=500,
                         media_type="application/json"
                     )
                 continue
 
         except Exception as e:
-            is_timeout = isinstance(e, (asyncio.TimeoutError,)) or "timeout" in type(e).__name__.lower() or "timeout" in str(e).lower()
+            is_timeout = isinstance(e, (asyncio.TimeoutErro,)) or "timeout" in type(e).__name__.lower() or "timeout" in str(e).lower()
             if is_timeout and current_file:
                 from src.account_health import mark_credential_hung
                 await mark_credential_hung(current_file, f"Non-stream timeout exception: {e}")
 
-            log.error(f"[ANTIGRAVITY] Non-stream request exception: {e}, credential: {current_file}")
+            log.erro(f"[ANTIGRAVITY] Non-stream request exception: {e}, credential: {current_file}")
             if attempt < max_retries:
                 log.info(f"[ANTIGRAVITY] Retrying after exception (attempt {attempt + 2}/{max_retries + 1})...")
-                await _log_result(500, False, error_message=f"Exception: {e}")
+                await _log_result(500, False, erro_message=f"Exception: {e}")
                 await asyncio.sleep(retry_interval)
                 continue
             else:
-                log.error(f"[ANTIGRAVITY] All retries failed, final exception: {e}")
-                await _log_result(500, False, error_message=f"Exception: {e}")
+                log.erro(f"[ANTIGRAVITY] All retries failed, final exception: {e}")
+                await _log_result(500, False, erro_message=f"Exception: {e}")
 
                 from src.fallback import is_fallback_available, fallback_non_stream_request
                 if await is_fallback_available():
@@ -909,16 +909,16 @@ async def non_stream_request(
                         body, headers=headers, log_ctx=log_ctx
                     )
 
-                if last_error_response:
-                    return last_error_response
+                if last_erro_response:
+                    return last_erro_response
                 else:
                     return Response(
-                        content=json.dumps({"error": f"Non-stream request exception: {str(e)}"}),
+                        content=json.dumps({"erro": f"Non-stream request exception: {str(e)}"}),
                         status_code=500,
                         media_type="application/json"
                     )
 
-    log.error("[ANTIGRAVITY] All retries exhausted")
+    log.erro("[ANTIGRAVITY] All retries exhausted")
     from src.fallback import is_fallback_available, fallback_non_stream_request
     if await is_fallback_available():
         log.warning("[ANTIGRAVITY] All retries exhausted, falling back to key-based API (jalur ber-key)...")
@@ -926,120 +926,120 @@ async def non_stream_request(
             body, headers=headers, log_ctx=log_ctx
         )
 
-    if last_error_response:
-        return last_error_response
+    if last_erro_response:
+        return last_erro_response
     else:
         return Response(
-            content=json.dumps({"error": "All retries exhausted"}),
+            content=json.dumps({"erro": "All retries exhausted"}),
             status_code=500,
             media_type="application/json"
         )
 
 
-# ==================== Model and Quota Queries ====================
+# ==================== Modelo and Quota Queries ====================
 
 _MODEL_FAMILY_WHITELIST = ("claude", "gemini", "gpt", "argon", "hydrogen", "carbon", "neon")
 
 
-def _is_listable_model(model_id: str) -> bool:
-    """Filter model list: exclude disabled models and models outside whitelist families."""
-    lowered = (model_id or "").lower()
+def _is_listable_modelo(modelo_id: str) -> bool:
+    """Filter modelo list: exclude disabled modelos and modelos outside whitelist families."""
+    lowered = (modelo_id or "").lower()
     if "disabled" in lowered:
         return False
     return any(family in lowered for family in _MODEL_FAMILY_WHITELIST)
 
 
-async def fetch_available_models() -> List[Dict[str, Any]]:
+async def fetch_available_modelos() -> List[Dict[str, Any]]:
     """
-    Fetch available models list in OpenAI API format.
-    Excludes models with 'disabled' in name or not matching whitelist families.
+    Fetch available modelos list in OpenAI API format.
+    Excludes modelos with 'disabled' in name or not matching whitelist families.
 
     Returns:
-        List of model dictionaries
+        List of modelo dictionaries
     """
     cred_result = await get_valid_credential()
     if not cred_result:
-        log.error("[ANTIGRAVITY] No valid credentials available for fetching models")
+        log.erro("[ANTIGRAVITY] No valid credentials available for fetching modelos")
         return []
 
     current_file, credential_data = cred_result
     access_token = credential_data.get("access_token") or credential_data.get("token")
 
     if not access_token:
-        log.error(f"[ANTIGRAVITY] No access token in credential: {current_file}")
+        log.erro(f"[ANTIGRAVITY] No access token in credential: {current_file}")
         return []
 
-    headers = build_antigravity_headers(access_token, model_name="agent")
+    headers = build_antigravity_headers(access_token, modelo_name="agent")
 
     try:
         response = await post_async(
-            url=f"{await get_antigravity_api_url()}/v1internal:fetchAvailableModels",
+            url=f"{await get_antigravity_api_url()}/v1internal:fetchAvailableModelos",
             json={},
             headers=headers
         )
 
         if response.status_code == 200:
             data = response.json()
-            log.debug(f"[ANTIGRAVITY] Raw models response: {json.dumps(data, ensure_ascii=False)[:500]}")
+            log.debug(f"[ANTIGRAVITY] Raw modelos response: {json.dumps(data, ensure_ascii=False)[:500]}")
 
-            model_list = []
+            modelo_list = []
             current_timestamp = int(datetime.now(timezone.utc).timestamp())
 
-            if 'models' in data and isinstance(data['models'], dict):
-                for model_id in data['models'].keys():
-                    if not _is_listable_model(model_id):
+            if 'modelos' in data and isinstance(data['modelos'], dict):
+                for modelo_id in data['modelos'].keys():
+                    if not _is_listable_modelo(modelo_id):
                         continue
-                    model = Model(
-                        id=model_id,
-                        object='model',
+                    modelo = Modelo(
+                        id=modelo_id,
+                        object='modelo',
                         created=current_timestamp,
                         owned_by='google'
                     )
-                    model_list.append(model_to_dict(model))
+                    modelo_list.append(modelo_to_dict(modelo))
 
-            if "claude-sonnet-4-6" in data.get('models', {}):
-                model = Model(
+            if "claude-sonnet-4-6" in data.get('modelos', {}):
+                modelo = Modelo(
                     id='claude-sonnet-4-6-thinking',
-                    object='model',
+                    object='modelo',
                     created=current_timestamp,
                     owned_by='google'
                 )
-                model_list.append(model_to_dict(model))
+                modelo_list.append(modelo_to_dict(modelo))
 
-            if "claude-opus-4-6-thinking" in data.get('models', {}):
-                claude_opus_model = Model(
+            if "claude-opus-4-6-thinking" in data.get('modelos', {}):
+                claude_opus_modelo = Modelo(
                     id='claude-opus-4-6',
-                    object='model',
+                    object='modelo',
                     created=current_timestamp,
                     owned_by='google'
                 )
-                model_list.append(model_to_dict(claude_opus_model))
+                modelo_list.append(modelo_to_dict(claude_opus_modelo))
 
-            if not any(m.get("id") == "argon-4" for m in model_list):
-                model_list.append(model_to_dict(Model(
+            if not any(m.get("id") == "argon-4" for m in modelo_list):
+                modelo_list.append(modelo_to_dict(Modelo(
                     id="argon-4",
-                    object='model',
+                    object='modelo',
                     created=current_timestamp,
                     owned_by='google'
                 )))
 
-            if not any(m.get("id") == "gemini-4-hydrogen" for m in model_list):
-                model_list.append(model_to_dict(Model(
+            if not any(m.get("id") == "gemini-4-hydrogen" for m in modelo_list):
+                modelo_list.append(modelo_to_dict(Modelo(
                     id="gemini-4-hydrogen",
-                    object='model',
+                    object='modelo',
                     created=current_timestamp,
                     owned_by='google'
                 )))
 
-            log.info(f"[ANTIGRAVITY] Fetched {len(model_list)} available models")
-            return model_list
+            log.info(f"[ANTIGRAVITY] Fetched {len(modelo_list)} available modelos")
+            return modelo_list
         else:
-            log.error(f"[ANTIGRAVITY] Failed to fetch models ({response.status_code}): {response.text[:500]}")
+            log.erro(f"[ANTIGRAVITY] Failed to fetch modelos ({response.status_code}): {response.text[:500]}")
             return []
 
     except Exception as e:
-        log.error(f"[ANTIGRAVITY] Failed to fetch models: {e}")
-        log.error(f"[ANTIGRAVITY] Traceback: {traceback.format_exc()}")
+        log.erro(f"[ANTIGRAVITY] Failed to fetch modelos: {e}")
+        log.erro(f"[ANTIGRAVITY] Traceback: {traceback.format_exc()}")
         return []
 
 
@@ -1055,7 +1055,7 @@ async def fetch_quota_info(access_token: str, project_id: str = "") -> Dict[str,
         Dictionary containing quota information
     """
 
-    headers = build_antigravity_headers(access_token, model_name="agent")
+    headers = build_antigravity_headers(access_token, modelo_name="agent")
 
     url = f"{await get_antigravity_api_url()}/v1internal:retrieveUserQuotaSummary"
     payload: Dict[str, Any] = {}
@@ -1073,9 +1073,9 @@ async def fetch_quota_info(access_token: str, project_id: str = "") -> Dict[str,
         )
 
         if response.status_code != 200:
-            error_text = response.text[:500]
-            log.error(f"[ANTIGRAVITY QUOTA] fetch_quota_info failed: {response.status_code} - {error_text}")
-            return {"success": False, "error": f"API returned error: {response.status_code} - {error_text}"}
+            erro_text = response.text[:500]
+            log.erro(f"[ANTIGRAVITY QUOTA] fetch_quota_info failed: {response.status_code} - {erro_text}")
+            return {"success": False, "erro": f"API returned erro: {response.status_code} - {erro_text}"}
 
         data = response.json()
         log.debug(f"[ANTIGRAVITY QUOTA] Raw response: {json.dumps(data, ensure_ascii=False)[:500]}")
@@ -1152,7 +1152,7 @@ async def fetch_quota_info(access_token: str, project_id: str = "") -> Dict[str,
         )
         return {
             "success": True,
-            "models": quota_info,
+            "modelos": quota_info,
             "minResetDays": min_reset_days,
             "accountTier": account_tier,
             "isPro": is_pro,
@@ -1160,9 +1160,9 @@ async def fetch_quota_info(access_token: str, project_id: str = "") -> Dict[str,
             "source": "retrieveUserQuotaSummary",
         }
     except Exception as e:
-        log.error(f"[ANTIGRAVITY QUOTA] Failed to fetch quota: {e}")
-        log.error(f"[ANTIGRAVITY QUOTA] Traceback: {traceback.format_exc()}")
+        log.erro(f"[ANTIGRAVITY QUOTA] Failed to fetch quota: {e}")
+        log.erro(f"[ANTIGRAVITY QUOTA] Traceback: {traceback.format_exc()}")
         return {
             "success": False,
-            "error": str(e)
+            "erro": str(e)
         }

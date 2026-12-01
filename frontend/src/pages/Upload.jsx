@@ -39,7 +39,7 @@ export default function UploadPage() {
       setResults(res.data);
     } catch (err) {
       setResults({
-        error: err.response?.data?.detail || "Falha mengunggah berkas",
+        erro: err.response?.data?.detail || "Falha enviando berkas",
       });
     } finally {
       setUploading(false);
@@ -66,7 +66,7 @@ export default function UploadPage() {
   "tier": "Opsional (diambil otomatis jika kosong)",
   "project_id": "Opsional (diambil otomatis jika kosong)"
 }`}</pre>
-          <p className="mt-2">Kredensial dengan refresh_token tidak valid akan gagal; kredensial dengan email sama akan diperbarui otomatis.</p>
+          <p className="mt-2">Kredensial dengan refresh_token tidak valid akan falha; kredensial dengan email sama akan diperbarui otomatis.</p>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ export default function UploadPage() {
                 ) : (
                   <Upload size={14} />
                 )}
-                {uploading ? "Mengunggah..." : "Enviar Berkas"}
+                {uploading ? "Enviando..." : "Enviar Berkas"}
               </button>
               <button
                 onClick={() => setFiles([])}
@@ -164,22 +164,22 @@ export default function UploadPage() {
       {/* Hasil Enviar */}
       {results && (
         <div className="card space-y-3">
-          {results.error ? (
+          {results.erro ? (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg">
-              {results.error}
+              {results.erro}
             </div>
           ) : (
             <>
               <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg flex items-center gap-2">
                 <CheckCircle size={16} />
                 {results.message ||
-                  `Concluído: Sucesso mengunggah ${successCount}/${totalCount} berkas`}
+                  `Concluído: Sucesso enviando ${successCount}/${totalCount} berkas`}
               </div>
-              {results.results?.some((r) => r.status === "error") && (
+              {results.results?.some((r) => r.status === "erro") && (
                 <div className="space-y-1.5">
                   <div className="text-sm text-gray-400">Rincian Falha:</div>
                   {results.results
-                    .filter((r) => r.status === "error")
+                    .filter((r) => r.status === "erro")
                     .map((r, i) => (
                       <div
                         key={i}

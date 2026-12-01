@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 import config
 from log import log
-from src.models import ConfigSaveRequest
+from src.modelos import ConfigSaveRequest
 from src.storage.database import get_database
 from src.utils import verify_panel_token
 from .utils import get_env_locked_keys
@@ -32,7 +32,7 @@ async def get_config(token: str = Depends(verify_panel_token)):
         current_config["antigravity_api_url"] = await config.get_antigravity_api_url()
 
         current_config["auto_ban_enabled"] = await config.get_auto_ban_enabled()
-        current_config["auto_ban_error_codes"] = await config.get_auto_ban_error_codes()
+        current_config["auto_ban_erro_codes"] = await config.get_auto_ban_erro_codes()
 
         current_config["retry_429_max_retries"] = await config.get_retry_429_max_retries()
         current_config["retry_429_enabled"] = await config.get_retry_429_enabled()
@@ -47,13 +47,13 @@ async def get_config(token: str = Depends(verify_panel_token)):
         current_config["ip_whitelist_enabled"] = await config.get_ip_whitelist_enabled()
         current_config["ip_whitelist"] = await config.get_ip_whitelist()
 
-        current_config["model_rewrite_enabled"] = await config.get_model_rewrite_enabled()
-        current_config["model_rewrite_rules"] = await config.get_model_rewrite_rules_config()
+        current_config["modelo_rewrite_enabled"] = await config.get_modelo_rewrite_enabled()
+        current_config["modelo_rewrite_rules"] = await config.get_modelo_rewrite_rules_config()
 
         current_config["usage_log_enabled"] = await config.get_usage_log_enabled()
 
         current_config["request_log_enabled"] = await config.get_request_log_enabled()
-        current_config["request_log_error_codes"] = await config.get_request_log_error_codes()
+        current_config["request_log_erro_codes"] = await config.get_request_log_erro_codes()
 
         current_config["credential_select_mode"] = await config.get_credential_select_mode()
 
@@ -74,7 +74,7 @@ async def get_config(token: str = Depends(verify_panel_token)):
         return JSONResponse(content={"config": current_config, "env_locked": list(env_locked_keys)})
 
     except Exception as e:
-        log.error(f"Failed to retrieve configuration: {e}")
+        log.erro(f"Failed to retrieve configuration: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -94,14 +94,14 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
 
         if "retry_429_enabled" in new_config:
             if not isinstance(new_config["retry_429_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan retry 429 harus berupa nilai boolean")
+                raise HTTPException(status_code=400, detail="Configurações retry 429 harus berupa nilai boolean")
 
         if "retry_429_interval" in new_config:
             try:
                 interval = float(new_config["retry_429_interval"])
                 if interval < 0 or interval > 3600:
                     raise HTTPException(status_code=400, detail="Interval retry 429 harus antara 0-3600 detik")
-            except (ValueError, TypeError):
+            except (ValueErro, TypeErro):
                 raise HTTPException(status_code=400, detail="Interval retry 429 harus berupa angka valid")
 
         if "anti_truncation_max_attempts" in new_config:
@@ -116,11 +116,11 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
 
         if "return_thoughts_to_frontend" in new_config:
             if not isinstance(new_config["return_thoughts_to_frontend"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan thinking tokens harus berupa boolean")
+                raise HTTPException(status_code=400, detail="Configurações thinking tokens harus berupa boolean")
 
         if "sensitive_words_enabled" in new_config:
             if not isinstance(new_config["sensitive_words_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan filter kata sensitif harus berupa boolean")
+                raise HTTPException(status_code=400, detail="Configurações filter kata sensitif harus berupa boolean")
 
         if "sensitive_words" in new_config:
             words = new_config["sensitive_words"]
@@ -136,14 +136,14 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
                     continue
                 try:
                     re.compile(re.escape(word), re.IGNORECASE | re.UNICODE)
-                except re.error:
+                except re.erro:
                     raise HTTPException(status_code=400, detail=f"Kata sensitif tidak valid: {word!r}")
                 cleaned_words.append(word)
             new_config["sensitive_words"] = cleaned_words
 
         if "ip_whitelist_enabled" in new_config:
             if not isinstance(new_config["ip_whitelist_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan IP whitelist harus berupa boolean")
+                raise HTTPException(status_code=400, detail="Configurações IP whitelist harus berupa boolean")
 
         if "ip_whitelist" in new_config:
             entries = new_config["ip_whitelist"]
@@ -158,19 +158,19 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
                     continue
                 try:
                     config.parse_ip_whitelist_line(entry)
-                except ValueError:
+                except ValueErro:
                     raise HTTPException(status_code=400, detail=f"Entri IP whitelist tidak valid: {entry!r}")
                 cleaned_entries.append(entry)
             new_config["ip_whitelist"] = cleaned_entries
 
-        if "model_rewrite_enabled" in new_config:
-            if not isinstance(new_config["model_rewrite_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan rewrite model harus berupa boolean")
+        if "modelo_rewrite_enabled" in new_config:
+            if not isinstance(new_config["modelo_rewrite_enabled"], bool):
+                raise HTTPException(status_code=400, detail="Configurações rewrite modelo harus berupa boolean")
 
-        if "model_rewrite_rules" in new_config:
-            rules = new_config["model_rewrite_rules"]
+        if "modelo_rewrite_rules" in new_config:
+            rules = new_config["modelo_rewrite_rules"]
             if not isinstance(rules, list):
-                raise HTTPException(status_code=400, detail="Aturan rewrite model harus berupa array [regex, replacement]")
+                raise HTTPException(status_code=400, detail="Aturan rewrite modelo harus berupa array [regex, replacement]")
             cleaned_rules = []
             for rule in rules:
                 if not (isinstance(rule, (list, tuple)) and len(rule) == 2 and all(isinstance(x, str) for x in rule)):
@@ -180,38 +180,38 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
                     )
                 pattern, replacement = rule[0].strip(), rule[1].strip()
                 if not pattern or not replacement:
-                    raise HTTPException(status_code=400, detail=f"Regex dan nama model pengganti tidak boleh kosong: {rule!r}")
+                    raise HTTPException(status_code=400, detail=f"Regex dan nama modelo pengganti tidak boleh kosong: {rule!r}")
                 try:
                     re.compile(pattern)
-                except re.error:
+                except re.erro:
                     raise HTTPException(status_code=400, detail=f"Pola regex tidak valid: {pattern!r}")
                 cleaned_rules.append([pattern, replacement])
-            new_config["model_rewrite_rules"] = cleaned_rules
+            new_config["modelo_rewrite_rules"] = cleaned_rules
 
         if "usage_log_enabled" in new_config:
             if not isinstance(new_config["usage_log_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan log permintaan harus berupa boolean")
+                raise HTTPException(status_code=400, detail="Configurações log permintaan harus berupa boolean")
 
         if "request_log_enabled" in new_config:
             if not isinstance(new_config["request_log_enabled"], bool):
-                raise HTTPException(status_code=400, detail="Pengaturan log detail payload harus berupa boolean")
+                raise HTTPException(status_code=400, detail="Configurações log detail payload harus berupa boolean")
 
-        if "request_log_error_codes" in new_config:
-            codes = new_config["request_log_error_codes"]
+        if "request_log_erro_codes" in new_config:
+            codes = new_config["request_log_erro_codes"]
             if not isinstance(codes, list):
-                raise HTTPException(status_code=400, detail="Error code log detail harus berupa array, cth: [400, 429]")
+                raise HTTPException(status_code=400, detail="Erro code log detail harus berupa array, cth: [400, 429]")
             cleaned_codes = []
             for code in codes:
                 if isinstance(code, bool) or not isinstance(code, int) or code < 100 or code > 599:
-                    raise HTTPException(status_code=400, detail=f"Error code harus integer antara 100-599: {code!r}")
+                    raise HTTPException(status_code=400, detail=f"Erro code harus integer antara 100-599: {code!r}")
                 if code not in cleaned_codes:
                     cleaned_codes.append(code)
-            new_config["request_log_error_codes"] = sorted(cleaned_codes)
+            new_config["request_log_erro_codes"] = sorted(cleaned_codes)
 
         if "credential_select_mode" in new_config:
             mode = new_config["credential_select_mode"]
             if mode not in ("random", "cache", "sticky"):
-                raise HTTPException(status_code=400, detail="Mode pemilihan kredensial harus salah satu dari: random / cache / sticky")
+                raise HTTPException(status_code=400, detail="Mode pemilihan kredensial harus errado satu dari: random / cache / sticky")
 
         if "host" in new_config:
             if not isinstance(new_config["host"], str) or not new_config["host"].strip():
@@ -245,7 +245,7 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
         await config.reload_config()
 
         response_data = {
-            "message": "Konfigurasi berhasil disimpan",
+            "message": "Konfigurasi sucesso salvo",
             "saved_config": {k: v for k, v in new_config.items() if k not in env_locked_keys},
         }
 
@@ -254,7 +254,7 @@ async def save_config(request: ConfigSaveRequest, token: str = Depends(verify_pa
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"Gagal menyimpan konfigurasi: {e}")
+        log.erro(f"Falha menyimpan konfigurasi: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -267,15 +267,15 @@ async def get_agent_presets(token: str = Depends(verify_panel_token)):
         host = await config.get_server_host()
         base_url = f"http://127.0.0.1:{port}/"
 
-        recommended_models = [
-            {"id": "gemini-4-hydrogen-medium", "name": "Gemini 4 Hydrogen Medium", "desc": "Model generasi terbaru Google yang cepat dan efisien (Default Hydrogen)", "badge": "Baru"},
+        recommended_modelos = [
+            {"id": "gemini-4-hydrogen-medium", "name": "Gemini 4 Hydrogen Medium", "desc": "Modelo generasi terbaru Google yang cepat dan efisien (Default Hydrogen)", "badge": "Baru"},
             {"id": "gemini-4-hydrogen-high", "name": "Gemini 4 Hydrogen High", "desc": "Gemini 4 Hydrogen dengan penalaran mendalam untuk tugas kompleks", "badge": "Flagship"},
             {"id": "gemini-3.8-flash-high", "name": "Gemini 3.8 Flash High", "desc": "Kecepatan ultra, penalaran tingkat tinggi", "badge": "Rekomendasi"},
-            {"id": "argon-4", "name": "Argon 4", "desc": "Model reasoning generasi berikutnya (Gemini 4 / Argon)", "badge": "Alias"},
+            {"id": "argon-4", "name": "Argon 4", "desc": "Modelo reasoning generasi berikutnya (Gemini 4 / Argon)", "badge": "Alias"},
             {"id": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "desc": "Presisi coding terbaik untuk refactoring rumit", "badge": "Coding Pro"},
-            {"id": "gemini-2.5-pro", "name": "Gemini 2.5 Pro", "desc": "Kapasitas konteks besar dan pemecahan masalah kompleks", "badge": "Arsitektur"},
+            {"id": "gemini-2.5-pro", "name": "Gemini 2.5 Pro", "desc": "Kapasitas konteks besar dan pemecahan problema kompleks", "badge": "Arsitektur"},
             {"id": "gemini-2.5-flash", "name": "Gemini 2.5 Flash", "desc": "Ringan dan sangat responsif untuk tugas sehari-hari", "badge": "Cepat"},
-            {"id": "anti-truncate-gemini-4-hydrogen-high", "name": "Anti-Truncate Gemini 4 Hydrogen", "desc": "Otomatis melanjutkan respon panjang tanpa terpotong", "badge": "Long-form"}
+            {"id": "anti-truncate-gemini-4-hydrogen-high", "name": "Anti-Truncate Gemini 4 Hydrogen", "desc": "Otomatis continuando respon panjang tanpa terpotong", "badge": "Long-form"}
         ]
 
         return JSONResponse(content={
@@ -283,9 +283,9 @@ async def get_agent_presets(token: str = Depends(verify_panel_token)):
             "port": port,
             "host": host,
             "default_local_base_url": base_url,
-            "models": recommended_models
+            "modelos": recommended_modelos
         })
     except Exception as e:
-        log.error(f"Gagal memuat preset: {e}")
+        log.erro(f"Falha carregando preset: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 

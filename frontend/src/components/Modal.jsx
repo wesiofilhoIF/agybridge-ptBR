@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle, Info, X } from "lucide-react";
 
 /**
  * Komponen pop-up pesan umum
- * type: success / error / info
+ * type: success / erro / info
  */
 export default function Modal({ type = "info", title, children, onClose }) {
   useEffect(() => {
@@ -16,7 +16,7 @@ export default function Modal({ type = "info", title, children, onClose }) {
 
   const styles = {
     success: { icon: <CheckCircle size={20} className="text-green-400" />, border: "border-green-500/40", iconBg: "bg-green-500/15" },
-    error: { icon: <AlertCircle size={20} className="text-red-400" />, border: "border-red-500/40", iconBg: "bg-red-500/15" },
+    erro: { icon: <AlertCircle size={20} className="text-red-400" />, border: "border-red-500/40", iconBg: "bg-red-500/15" },
     info: { icon: <Info size={20} className="text-blue-400" />, border: "border-blue-500/40", iconBg: "bg-blue-500/15" },
   }[type] || {};
 

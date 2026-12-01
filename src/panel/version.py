@@ -27,7 +27,7 @@ async def get_version_info(check_update: bool = False):
         if not os.path.exists(version_file):
             return JSONResponse({
                 "success": False,
-                "error": "Berkas version.txt tidak ditemukan"
+                "erro": "Berkas version.txt tidak ditemukan"
             })
 
         version_data = {}
@@ -41,7 +41,7 @@ async def get_version_info(check_update: bool = False):
         if 'short_hash' not in version_data:
             return JSONResponse({
                 "success": False,
-                "error": "Format version.txt tidak valid"
+                "erro": "Format version.txt tidak valid"
             })
 
         response_data = {
@@ -83,17 +83,17 @@ async def get_version_info(check_update: bool = False):
                         response_data['latest_date'] = remote_version_data.get('date', '')
                     else:
                         response_data['check_update'] = False
-                        response_data['update_error'] = f"Update server returned status {resp.status_code}"
+                        response_data['update_erro'] = f"Update server returned status {resp.status_code}"
                 except Exception as e:
                     log.debug(f"Failed to check updates: {e}")
                     response_data['check_update'] = False
-                    response_data['update_error'] = str(e)
+                    response_data['update_erro'] = str(e)
 
         return JSONResponse(response_data)
 
     except Exception as e:
-        log.error(f"Failed to retrieve version information: {e}")
+        log.erro(f"Failed to retrieve version information: {e}")
         return JSONResponse({
             "success": False,
-            "error": str(e)
+            "erro": str(e)
         })
